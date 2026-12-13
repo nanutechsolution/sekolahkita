@@ -30,7 +30,7 @@
 
     @php $hasSplitScores = $grades->contains(fn ($g) => $g->knowledge_score !== null || $g->skill_score !== null); @endphp
     <table>
-        <thead><tr><th>No</th><th>Mata Pelajaran</th>@if ($hasSplitScores)<th>Pengetahuan</th><th>Keterampilan</th>@endif<th>Nilai Akhir</th><th>Predikat</th><th>Catatan</th></tr></thead>
+        <thead><tr><th>No</th><th>Mata Pelajaran</th>@if ($hasSplitScores)<th>Pengetahuan</th><th>Keterampilan</th>@endif<th>Nilai Akhir</th><th>Predikat</th><th>Ketuntasan</th><th>Catatan</th></tr></thead>
         <tbody>
             @forelse ($grades as $i => $grade)
                 <tr>
@@ -42,6 +42,7 @@
                     @endif
                     <td>{{ rtrim(rtrim(number_format($grade->score, 2, '.', ''), '0'), '.') }}</td>
                     <td>{{ $grade->predicate() }}</td>
+                    <td>{{ $grade->completionLabel() }}</td>
                     <td>{{ $grade->notes }}</td>
                 </tr>
             @empty

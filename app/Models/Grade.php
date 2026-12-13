@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\ValidationException;
 
 class Grade extends Model
 {
@@ -32,7 +33,7 @@ class Grade extends Model
             }
 
             if ($grade->score === null || $grade->score === '') {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'score' => 'Nilai akhir wajib diisi, atau lengkapi Nilai Pengetahuan dan Keterampilan sekaligus.',
                 ]);
             }
@@ -72,6 +73,20 @@ class Grade extends Model
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    /** Kriteria ketuntasan: KKTP mapel bila diatur, else default sekolah (70). */
+    public function isComplete(): bool
+    {
+        $threshold = $this->subject?->passing_score
+            ?? $this->school?->reportSetting('passing_score_default', 70);
+
+        return (float) $this->score >= (float) $threshold;
+    }
+
+    public function completionLabel(): string
+    {
+        return $this->isComplete() ? 'Tuntas' : 'Belum Tuntas';
     }
 
     /** Predicate from the school's configured thresholds, e.g. A>=90, B>=80, C>=70, else D. */

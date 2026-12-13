@@ -20,6 +20,22 @@
         <livewire:attendance-sheet :class-id="$selectedClass?->id" :date="$date" />
     </div>
 
+    @if (($recap ?? collect())->isNotEmpty())
+        <section class="mt-8 overflow-hidden rounded-2xl bg-white shadow-sm">
+            <h2 class="border-b px-5 py-4 font-black">Rekap 30 Hari Terakhir (sampai {{ \Illuminate\Support\Carbon::parse($date)->translatedFormat('d M Y') }})</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50"><tr><th class="px-4 py-3">Siswa</th><th class="px-4 py-3">Hadir</th><th class="px-4 py-3">Sakit</th><th class="px-4 py-3">Izin</th><th class="px-4 py-3">Alpa</th><th class="px-4 py-3">Terlambat</th></tr></thead>
+                    <tbody class="divide-y">
+                        @foreach ($recap as $row)
+                            <tr><td class="px-4 py-2 font-semibold">{{ $row['student']->name }}</td><td class="px-4 py-2">{{ $row['present'] }}</td><td class="px-4 py-2">{{ $row['sick'] }}</td><td class="px-4 py-2">{{ $row['permission'] }}</td><td class="px-4 py-2">{{ $row['absent'] }}</td><td class="px-4 py-2">{{ $row['late'] }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
     @if (auth()->user()?->hasRole(\App\Enums\Role::Principal, \App\Enums\Role::Operator, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
         <section class="mt-8 rounded-2xl bg-white p-6 shadow-sm">
             <h2 class="font-black">Kenaikan Kelas Massal</h2>

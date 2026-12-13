@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\Foundation;
 use App\Models\Plan;
+use App\Models\Student;
 use App\Models\Subscription;
 use App\Services\Payments\PaymentService;
+use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 
 class SubscriptionController extends Controller
@@ -16,16 +19,26 @@ class SubscriptionController extends Controller
         abort_unless($user->isSuperAdmin() || $user->role === Role::FoundationAdmin, 403);
 
         $foundation = $user->isSuperAdmin()
-            ? $user->foundation ?? \App\Models\Foundation::first()
+            ? $user->foundation ?? Foundation::first()
             : $user->foundation;
         abort_if(! $foundation, 404, 'Yayasan tidak ditemukan untuk akun ini.');
 
         $plans = Plan::where('is_active', true)->orderBy('price_monthly')->get();
 
+        $currentPlan = $foundation->subscription?->plan;
+        $usage = $currentPlan ? [
+            'schools' => $foundation->schools()->count(),
+            'max_schools' => $currentPlan->max_schools,
+            'students' => Student::withoutGlobalScopes()->where('foundation_id', $foundation->id)->count(),
+            'max_students' => $currentPlan->max_students,
+            'plan' => $currentPlan,
+        ] : null;
+
         return view('langganan', [
             'foundation' => $foundation,
             'subscription' => $foundation->subscription,
             'plans' => $plans,
+            'usage' => $usage,
         ]);
     }
 
@@ -51,7 +64,7 @@ class SubscriptionController extends Controller
 
         $amount = (float) $plan->price_monthly;
         if ($amount <= 0) {
-            app(\App\Services\SubscriptionService::class)->activate($subscription, 'FREE-'.uniqid());
+            app(SubscriptionService::class)->activate($subscription, 'FREE-'.uniqid());
 
             return redirect()->route('langganan')->with('success', 'Paket gratis aktif.');
         }

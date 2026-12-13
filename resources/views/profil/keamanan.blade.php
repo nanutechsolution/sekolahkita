@@ -21,5 +21,27 @@
                 </form>
             </div>
         @endif
+
+        @if ($enabled && ! $user->requiresTwoFactor())
+            <div class="mt-5 rounded-2xl bg-white p-6 shadow-sm">
+                <h2 class="font-bold">Nonaktifkan 2FA (sukarela untuk peran Anda)</h2>
+                <form method="POST" action="{{ route('profil.keamanan.disable') }}" class="mt-3 flex gap-2">
+                    @csrf
+                    <input name="code" inputmode="numeric" maxlength="6" required placeholder="Kode 6 digit" class="w-full rounded-lg border-gray-300 px-3 py-2.5">
+                    <button class="rounded-xl bg-red-700 px-4 py-2.5 font-bold text-white">Nonaktifkan</button>
+                </form>
+            </div>
+        @endif
+
+        <div class="mt-5 rounded-2xl bg-white p-6 shadow-sm">
+            <h2 class="font-bold">Ganti Kata Sandi</h2>
+            <form method="POST" action="{{ route('profil.sandi.update') }}" class="mt-3 space-y-3">
+                @csrf
+                <input type="password" name="current_password" required autocomplete="current-password" placeholder="Kata sandi saat ini" class="w-full rounded-lg border-gray-300 px-3 py-2.5">
+                <input type="password" name="password" required autocomplete="new-password" placeholder="Kata sandi baru (min. 8)" class="w-full rounded-lg border-gray-300 px-3 py-2.5">
+                <input type="password" name="password_confirmation" required autocomplete="new-password" placeholder="Ulangi kata sandi baru" class="w-full rounded-lg border-gray-300 px-3 py-2.5">
+                <button class="rounded-xl bg-teal-700 px-4 py-2.5 font-bold text-white">Simpan Kata Sandi Baru</button>
+            </form>
+        </div>
     </div>
 @endsection

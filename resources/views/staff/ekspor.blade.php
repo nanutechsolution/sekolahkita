@@ -27,6 +27,8 @@
             <div class="mt-3 flex flex-wrap gap-2">
                 <a href="{{ route('staff.export.students') }}" class="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white">Ekspor Siswa (.xlsx)</a>
                 <a href="{{ route('staff.export.teachers') }}" class="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white">Ekspor Guru (.xlsx)</a>
+                <a href="{{ route('staff.export.dapodik') }}" class="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white">Ekspor Gabungan Dapodik-Style (.xlsx)</a>
+                <a href="{{ route('staff.export.audit') }}" class="rounded-lg bg-slate-700 px-4 py-2 font-semibold text-white">Ekspor Log Audit (.xlsx)</a>
             </div>
         </section>
 

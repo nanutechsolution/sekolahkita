@@ -44,6 +44,11 @@ class SubjectResource extends Resource
                 TextInput::make('name')
                     ->required(),
                 TextInput::make('code'),
+                TextInput::make('passing_score')
+                    ->label('KKTP / nilai minimum tuntas (kosongkan = default sekolah)')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100),
             ]);
     }
 

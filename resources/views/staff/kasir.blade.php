@@ -2,7 +2,12 @@
 @section('content')
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-black">Kasir SPP — Tunai di Loket</h1>
+            <div class="mb-4 flex flex-wrap gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm text-sm print:hidden">
+        <p>Hari ini diterima tunai: <strong>Rp{{ number_format($cashToday, 0, ',', '.') }}</strong></p>
+        <p>Refund hari ini: <strong>Rp{{ number_format($refundToday, 0, ',', '.') }}</strong></p>
+        <p class="font-black text-teal-800">Setoran bersih hari ini: Rp{{ number_format($cashNetToday, 0, ',', '.') }}</p>
+    </div>
+    <h1 class="text-2xl font-black">Kasir SPP — Tunai di Loket</h1>
             <p class="text-sm text-slate-600">Cari nama siswa, NISN, atau nomor tagihan. Nominal maksimal adalah sisa tagihan.</p>
         </div>
         <form method="POST" action="{{ route('staff.invoices.generate') }}" class="flex items-end gap-2 rounded-2xl bg-white p-3 shadow-sm">

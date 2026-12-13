@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\Announcement;
+use App\Models\Attendance;
 use App\Models\Student;
 use Illuminate\Http\Request;
 
@@ -40,8 +42,8 @@ class PortalController extends Controller
         $attendances = $student->attendances()->latest('date')->limit(7)->get();
         $grades = $student->grades()->with('subject')->latest('semester')->get();
         $average = $grades->isNotEmpty() ? round($grades->avg('score'), 1) : null;
-        $audiences = $request->user()->role === \App\Enums\Role::Student ? ['all', 'student'] : ['all', 'parent'];
-        $announcements = \App\Models\Announcement::query()
+        $audiences = $request->user()->role === Role::Student ? ['all', 'student'] : ['all', 'parent'];
+        $announcements = Announcement::query()
             ->where('school_id', $student->school_id)
             ->whereIn('audience', $audiences)
             ->where('published_at', '<=', now())
@@ -85,6 +87,44 @@ class PortalController extends Controller
             'semester' => $semester,
             'average' => $grades->isNotEmpty() ? round($grades->avg('score'), 1) : null,
         ]);
+    }
+
+    /** Parent/student submits a sick/permission note that the homeroom teacher sees in the attendance sheet. */
+    public function submitExcuse(Request $request)
+    {
+        $data = $request->validate([
+            'student_id' => ['required', 'integer'],
+            'date' => ['required', 'date', 'after_or_equal:'.now()->subDays(7)->toDateString(), 'before_or_equal:today'],
+            'status' => ['required', 'in:sick,permission'],
+            'notes' => ['nullable', 'string', 'max:280'],
+        ]);
+
+        $student = $this->resolveStudent($request, (int) $data['student_id']);
+        abort_if(! $student, 404);
+
+        $attendance = Attendance::query()
+            ->where('student_id', $student->id)
+            ->whereDate('date', $data['date'])
+            ->first();
+
+        if (! $attendance) {
+            $attendance = new Attendance([
+                'student_id' => $student->id,
+                'foundation_id' => $student->foundation_id,
+                'school_id' => $student->school_id,
+                'class_id' => $student->class_id,
+                'date' => $data['date'],
+            ]);
+        }
+
+        $attendance->fill([
+            'recorded_by' => $request->user()->id,
+            'status' => $data['status'],
+            'notes' => $data['notes'] ? trim($data['notes']).' (diajukan via portal)' : 'Diajukan via portal',
+        ]);
+        $attendance->save();
+
+        return back()->with('success', 'Keterangan kehadiran terkirim ke wali kelas. Terima kasih.');
     }
 
     public function attendance(Request $request)

@@ -4,7 +4,9 @@ namespace App\Filament\Resources\AcademicYears;
 
 use App\Filament\Resources\AcademicYears\Pages\ManageAcademicYears;
 use App\Models\AcademicYear;
+use App\Services\AcademicYearRolloverService;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -13,6 +15,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -88,6 +91,31 @@ class AcademicYearResource extends Resource
                 //
             ])
             ->recordActions([
+                Action::make('rollover')
+                    ->label('Salin ke Tahun Ajaran Baru')
+                    ->icon(Heroicon::OutlinedDocumentDuplicate)
+                    ->color('primary')
+                    ->schema([
+                        TextInput::make('name')->label('Nama tahun ajaran baru')->required(),
+                        DatePicker::make('starts_at')->label('Mulai')->required(),
+                        DatePicker::make('ends_at')->label('Selesai')->required(),
+                        Toggle::make('activate')->label('Jadikan tahun ajaran aktif')->default(true),
+                    ])
+                    ->action(function (AcademicYear $record, array $data) {
+                        try {
+                            $result = app(AcademicYearRolloverService::class)->rollover(
+                                $record->school,
+                                $record,
+                                $data['name'],
+                                (string) $data['starts_at'],
+                                (string) $data['ends_at'],
+                                (bool) ($data['activate'] ?? true)
+                            );
+                            Notification::make()->title("Tahun ajaran {$result['year']->name} dibuat ({$result['classes_created']} kelas disalin).")->success()->send();
+                        } catch (\InvalidArgumentException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

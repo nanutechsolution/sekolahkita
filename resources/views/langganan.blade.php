@@ -13,6 +13,22 @@
         </div>
     @endif
 
+    @if (($usage ?? null))
+        <section class="mt-4 rounded-2xl bg-white p-5 shadow-sm">
+            <h2 class="font-bold">Pemakaian Paket {{ $usage['plan']->name }}</h2>
+            <div class="mt-3 space-y-3 text-sm">
+                <div>
+                    <div class="flex justify-between"><span>Sekolah</span><strong>{{ $usage['schools'] }} / {{ $usage['max_schools'] }}</strong></div>
+                    <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-teal-600" style="width: {{ $usage['max_schools'] > 0 ? min(100, round($usage['schools'] / $usage['max_schools'] * 100)) : 0 }}%"></div></div>
+                </div>
+                <div>
+                    <div class="flex justify-between"><span>Siswa</span><strong>{{ number_format($usage['students']) }} / {{ number_format($usage['max_students']) }}</strong></div>
+                    <div class="mt-1 h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-teal-600" style="width: {{ $usage['max_students'] > 0 ? min(100, round($usage['students'] / $usage['max_students'] * 100)) : 0 }}%"></div></div>
+                </div>
+            </div>
+        </section>
+    @endif
+
     <div class="mt-5 grid gap-4 md:grid-cols-3">
         @foreach ($plans as $plan)
             <form method="POST" action="{{ route('langganan.subscribe') }}" class="rounded-2xl bg-white p-6 shadow-sm {{ $subscription && (int) $subscription->plan_id === (int) $plan->id ? 'ring-2 ring-teal-600' : '' }}">

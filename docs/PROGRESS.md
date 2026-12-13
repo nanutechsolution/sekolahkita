@@ -20,3 +20,16 @@
 
 Verifikasi terakhir: `php artisan test` hijau penuh (lihat laporan akhir sesi), `vendor/bin/pint --dirty` bersih,
 demo lokal dijalankan & diuji lewat browser (landing, login orang tua/operator, portal, presensi, panel).
+
+## Ekspansi pasca-v1 (sesi lanjutan, semua teruji)
+- Batas paket ditegakkan (maks. sekolah/siswa), refund pembayaran (jurnal kompensasi), batal tagihan, akun nonaktif ditolak login.
+- Dokumen siswa privat (unggah/unduh terautentikasi, hapus khusus kepsek/admin), pengumuman + siaran WhatsApp otomatis.
+- Pusat ekspor: nilai, rekap presensi, tunggakan, guru, Dapodik-style multi-sheet, log audit; halaman piutang per kelompok umur + ingatkan per tagihan.
+- Jadwal anti-bentrok (kelas & guru), kenaikan kelas massal dengan ambang rata-rata, rollover tahun ajaran (panel + artisan).
+- Nilai Pengetahuan/Keterampilan + KKTP per mapel (Tuntas/Belum Tuntas di portal, PDF, ekspor).
+- Notifikasi: email+WA bukti bayar, pengingat tagihan terjadwal anti dobel per hari, audit kejadian login/logout/gagal, retensi log audit (`audit:prune`).
+- API mobile Sanctum v1 (login token, siswa/tagihan/nilai/presensi, buat pembayaran).
+- Driver gateway HTTP generik per sekolah (`gateway_driver=http`, endpoint+token+secret di config terenkripsi sekolah) — tinggal isi kredensial gateway asli.
+- Input nilai massal guru, rekap presensi 30 hari di halaman presensi, keterangan sakit/izin dari portal yang langsung terisi di lembar wali kelas.
+- Reset kata sandi via email, ganti kata sandi & nonaktifkan 2FA sukarela di profil, PWA (manifest + service worker aset statis), hub Alat Staf, jadwal guru hari ini.
+- `backup:restore` sungguhan (validasi + salinan .pre-restore sebelum menimpa).

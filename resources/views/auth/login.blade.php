@@ -14,6 +14,7 @@
                 <input type="password" name="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border-gray-300 px-3 py-2.5">
             </label>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" value="1" class="rounded"> Ingat saya di perangkat ini</label>
+            <div class="text-right"><a class="text-sm font-semibold text-teal-700 underline" href="{{ route('password.request') }}">Lupa kata sandi?</a></div>
             <button class="w-full rounded-xl bg-teal-700 px-4 py-3 font-bold text-white">Masuk</button>
         </form>
         <p class="mt-4 text-center text-sm">Belum punya akun sekolah? <a class="font-semibold text-teal-700 underline" href="{{ route('onboarding.create') }}">Daftar & coba 14 hari</a></p>

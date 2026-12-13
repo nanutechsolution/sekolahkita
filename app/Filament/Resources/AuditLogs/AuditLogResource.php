@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class AuditLogResource extends Resource
 {
@@ -28,6 +29,23 @@ class AuditLogResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'Sistem';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && ! $user->isSuperAdmin()) {
+            if ($user->foundation_id) {
+                $query->where('foundation_id', $user->foundation_id);
+            }
+            if ($user->school_id) {
+                $query->where('school_id', $user->school_id);
+            }
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {

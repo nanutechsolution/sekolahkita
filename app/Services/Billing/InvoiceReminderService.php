@@ -32,42 +32,56 @@ class InvoiceReminderService
                 ->get();
 
             $notified = 0;
+            // (loop below delegates to remindInvoice)
             foreach ($invoices as $invoice) {
-                $alreadyToday = NotificationLog::query()
-                    ->where('related_type', Invoice::class)
-                    ->where('related_id', $invoice->id)
-                    ->whereDate('created_at', now()->toDateString())
-                    ->exists();
-                if ($alreadyToday) {
-                    continue;
+                if ($this->remindInvoice($invoice)) {
+                    $notified++;
                 }
-
-                $student = $invoice->student;
-                if ($student?->parent_phone) {
-                    app(WhatsappNotifier::class)->send(
-                        $student->parent_phone,
-                        "Pengingat tagihan SPP {$student->name} periode {$invoice->period}: sisa Rp"
-                        .number_format($invoice->remainingAmount(), 0, ',', '.')
-                        .", jatuh tempo {$invoice->due_date?->translatedFormat('d M Y')}. Mohon segera membayar melalui portal atau loket sekolah.",
-                        $student,
-                        $invoice
-                    );
-                }
-
-                foreach ($student?->guardians ?? [] as $guardian) {
-                    if ($guardian->email) {
-                        try {
-                            Mail::to($guardian->email)->send(new InvoiceReminderMail($invoice));
-                        } catch (\Throwable $e) {
-                            Log::warning('Email pengingat tagihan gagal: '.$e->getMessage());
-                        }
-                    }
-                }
-
-                $notified++;
             }
 
             return $notified;
         });
+    }
+
+    /** Send one reminder for a single invoice unless already sent today. Returns true when sent. */
+    public function remindInvoice(Invoice $invoice): bool
+    {
+        $alreadyToday = NotificationLog::query()
+            ->where('related_type', Invoice::class)
+            ->where('related_id', $invoice->id)
+            ->whereDate('created_at', now()->toDateString())
+            ->exists();
+        if ($alreadyToday) {
+            return false;
+        }
+
+        $invoice->loadMissing(['student.guardians']);
+        $student = $invoice->student;
+        if (! $student) {
+            return false;
+        }
+
+        if ($student->parent_phone) {
+            app(WhatsappNotifier::class)->send(
+                $student->parent_phone,
+                "Pengingat tagihan SPP {$student->name} periode {$invoice->period}: sisa Rp"
+                .number_format($invoice->remainingAmount(), 0, ',', '.')
+                .", jatuh tempo {$invoice->due_date?->translatedFormat('d M Y')}. Mohon segera membayar melalui portal atau loket sekolah.",
+                $student,
+                $invoice
+            );
+        }
+
+        foreach ($student->guardians ?? [] as $guardian) {
+            if ($guardian->email) {
+                try {
+                    Mail::to($guardian->email)->send(new InvoiceReminderMail($invoice));
+                } catch (\Throwable $e) {
+                    Log::warning('Email pengingat tagihan gagal: '.$e->getMessage());
+                }
+            }
+        }
+
+        return true;
     }
 }

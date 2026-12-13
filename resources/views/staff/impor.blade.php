@@ -30,6 +30,19 @@
         </div>
     </div>
 
+    <div class="mt-5 grid gap-4 lg:grid-cols-2">
+        <form method="POST" action="{{ route('staff.import.teachers') }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
+            @csrf
+            <h2 class="font-bold">Impor Guru (Excel)</h2>
+            <p class="text-sm text-slate-600">Kolom: <code>nama, email, nip</code>. Akun guru dibuat otomatis; tautan atur kata sandi dikirim ke email guru.</p>
+            <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="w-full rounded-lg border border-gray-300 px-3 py-2.5">
+            <div class="flex flex-wrap gap-2">
+                <button class="rounded-xl bg-teal-700 px-4 py-2.5 font-bold text-white">Impor Guru</button>
+                <a href="{{ route('staff.import.teachers.template') }}" class="rounded-xl bg-slate-100 px-4 py-2.5 font-semibold">Unduh Template Guru</a>
+            </div>
+        </form>
+    </div>
+
     @if (session('import_result'))
         @php $result = session('import_result'); @endphp
         <div class="mt-5 rounded-2xl bg-white p-6 shadow-sm">

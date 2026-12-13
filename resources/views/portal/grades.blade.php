@@ -22,12 +22,12 @@
     </div>
     <div class="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm">
         <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50"><tr><th class="px-4 py-3">Mata Pelajaran</th><th class="px-4 py-3">Nilai</th><th class="px-4 py-3">Predikat</th><th class="px-4 py-3 hidden sm:table-cell">Catatan</th></tr></thead>
+            <thead class="bg-slate-50"><tr><th class="px-4 py-3">Mata Pelajaran</th><th class="px-4 py-3">Nilai</th><th class="px-4 py-3">Predikat</th><th class="px-4 py-3">Ketuntasan</th><th class="px-4 py-3 hidden sm:table-cell">Catatan</th></tr></thead>
             <tbody class="divide-y">
                 @forelse ($grades as $grade)
-                    <tr><td class="px-4 py-3 font-semibold">{{ $grade->subject?->name }}</td><td class="px-4 py-3">{{ rtrim(rtrim(number_format($grade->score, 2, '.', ''), '0'), '.') }}</td><td class="px-4 py-3">{{ $grade->predicate() }}</td><td class="px-4 py-3 hidden text-slate-500 sm:table-cell">{{ $grade->notes }}</td></tr>
+                    <tr><td class="px-4 py-3 font-semibold">{{ $grade->subject?->name }}</td><td class="px-4 py-3">{{ rtrim(rtrim(number_format($grade->score, 2, '.', ''), '0'), '.') }}</td><td class="px-4 py-3">{{ $grade->predicate() }}</td><td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 font-semibold {{ $grade->isComplete() ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900' }}">{{ $grade->completionLabel() }}</span></td><td class="px-4 py-3 hidden text-slate-500 sm:table-cell">{{ $grade->notes }}</td></tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-5 text-slate-600">Belum ada nilai untuk semester ini.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-5 text-slate-600">Belum ada nilai untuk semester ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

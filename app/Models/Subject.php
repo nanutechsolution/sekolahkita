@@ -14,6 +14,11 @@ class Subject extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['passing_score' => 'decimal:2'];
+    }
+
     public function foundation(): BelongsTo
     {
         return $this->belongsTo(Foundation::class);

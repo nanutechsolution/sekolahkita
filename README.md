@@ -1,6 +1,6 @@
 # SekolahKita — SaaS Manajemen Sekolah
 
-Sistem manajemen sekolah (SD, SMP, SMA/SMK) untuk yayasan multi-sekolah dan sekolah swasta: SPP & pembayaran online (VA/QRIS + tunai), data induk & impor Excel, presensi + notifikasi WhatsApp, nilai & rapor PDF, portal orang tua/siswa, dan langganan SaaS (trial → bayar → suspend tanpa hapus data).
+Sistem manajemen sekolah (SD, SMP, SMA/SMK) untuk yayasan multi-sekolah dan sekolah swasta: SPP & pembayaran online (VA/QRIS + tunai, refund, kuitansi), data induk & impor Excel (siswa & guru), presensi + notifikasi WhatsApp (termasuk keterangan izin dari portal), nilai massa & rapor PDF per kelas, jadwal anti-bentrok, pengumuman, dokumen siswa privat, ekspor Dapodik-style, portal orang tua/siswa + API mobile, dan langganan SaaS (trial → bayar → suspend tanpa hapus data, kuota paket ditegakkan).
 
 Stack: PHP 8.4 · Laravel 13 · Filament 5 · Livewire · Tailwind CSS 4 · MySQL (produksi) / SQLite (lokal & test) · Redis (produksi) · Pest 4.
 
@@ -31,7 +31,7 @@ Lalu buka `http://localhost:8000`:
 ```bash
 php artisan test
 ```
-Test memakai SQLite in-memory. Cakupan: isolasi tenant, login asli, 2FA, onboarding, impor Excel, generate SPP & tunggakan, webhook (valid/dobel/palsu/nominal beda/telat), kasir tunai + kuitansi, presensi + WA log, mutasi/alumni, nilai/rapor PDF, portal per peran, langganan trial/suspend/bayar, backup terenkripsi + verifikasi restore, panel Filament (termasuk buat siswa wajib persetujuan PDP).
+Test memakai SQLite in-memory. Cakupan: isolasi tenant, login asli, 2FA & reset kata sandi, onboarding, impor Excel siswa/guru, generate SPP & tunggakan, webhook (valid/dobel/palsu/nominal beda/telat) sandbox & gateway HTTP, kasir tunai + refund + kuitansi + rekonsiliasi harian, presensi + keterangan portal + WA, mutasi/alumni/promosi massal/rollover, jadwal anti-bentrok, nilai (termasuk Pengetahuan/Keterampilan & KKTP) / rapor per siswa & per kelas, dokumen privat, pengumuman + siaran WA, ekspor (nilai/presensi/tunggakan/Dapodik/audit), piutang & pengingat, portal & API per peran, langganan trial/suspend/bayar/kuota, backup terenkripsi + verifikasi + restore, panel Filament (termasuk buat siswa wajib persetujuan PDP).
 
 ## Perintah operasional
 
@@ -52,4 +52,4 @@ php artisan backup:verify <berkas.enc>   # uji restore
 
 ## Status jujur
 
-Inti v1 selesai & teruji otomatis di lingkungan lokal/sandbox. Yang menunggu pemilik (lihat `docs/BLOCKERS.md`): kredensial gateway pembayaran asli per sekolah, kredensial WhatsApp, domain/server produksi, harga final, dan tinjauan hukum. Kode dirancang agar ketiganya tinggal dicolokkan (gateway sandbox HMAC, driver WhatsApp log) tanpa mengubah fitur.
+Inti v1 + ekspansi selesai & teruji otomatis di lingkungan lokal/sandbox. Yang menunggu pemilik (lihat `docs/BLOCKERS.md`): kredensial gateway pembayaran asli per sekolah (driver HTTP generik sudah tersedia — tinggal isi endpoint/token/secret per sekolah), kredensial WhatsApp, domain/server produksi, harga final, dan tinjauan hukum.

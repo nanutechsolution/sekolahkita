@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\SendAnnouncementBroadcast;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,17 @@ class Announcement extends Model
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Announcement $announcement) {
+            if ($announcement->audience !== 'student'
+                && $announcement->published_at
+                && $announcement->published_at->lessThanOrEqualTo(now())) {
+                SendAnnouncementBroadcast::dispatch($announcement->id);
+            }
+        });
     }
 
     public function school(): BelongsTo

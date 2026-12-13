@@ -82,6 +82,40 @@ class ProfileSecurityController extends Controller
         return redirect($this->afterAuthRedirect($user))->with('success', 'Sesi terverifikasi.');
     }
 
+    public function changePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $request->user()->forceFill(['password' => $data['password']])->save();
+
+        return back()->with('success', 'Kata sandi berhasil diubah.');
+    }
+
+    public function disableTwoFactor(Request $request)
+    {
+        $user = $request->user();
+        abort_if($user->requiresTwoFactor(), 422, 'Peran Anda wajib memakai 2FA dan tidak dapat menonaktifkannya.');
+
+        $data = $request->validate(['code' => ['required', 'string', 'size:6']]);
+        $valid = $user->two_factor_secret
+            && app(Google2FA::class)->verifyKey($user->two_factor_secret, $data['code'], 1);
+        if (! $valid) {
+            return back()->withErrors(['code' => 'Kode 6 digit tidak cocok.']);
+        }
+
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+            'recovery_codes' => null,
+        ])->save();
+        $request->session()->forget('two_factor_verified_user_id');
+
+        return back()->with('success', 'Verifikasi dua langkah dinonaktifkan untuk akun ini.');
+    }
+
     protected function afterAuthRedirect($user): string
     {
         return $user->role->isStaff() ? '/admin' : route('portal');

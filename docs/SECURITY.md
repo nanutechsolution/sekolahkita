@@ -16,6 +16,14 @@
 2. **Rate limiter tidak terdaftar** — definisi `RateLimiter::for` berada setelah `return` di `bootstrap/app.php` sehingga tidak pernah jalan; endpoint webhook gagal total saat diuji HTTP. Dipindah ke `AppServiceProvider::boot()`.
 3. **Resubmit presensi gagal unique** — format tanggal tersimpan (`00:00:00`) tak cocok dengan lookup string. Lookup diganti `whereDate`.
 
+## Ekspansi keamanan pasca-v1
+- Kuota paket ditegakkan observer (`PlanLimitObserver`) untuk tulis konteks tenant (panel/impor): sekolah/siswa berlebih ditolak dengan pesan paket.
+- Panel Log Audit & Langganan kini ter-scope eksplisit per foundation/sekolah (modelnya tidak memakai BelongsToTenant) — diperbaiki setelah audit menemukan query panel bisa menampilkan lintas tenant.
+- Kejadian auth (login/logout/gagal) tercatat di audit log; akun nonaktif (`is_active=false`) ditolak login web & API.
+- Refund hanya lewat jurnal kompensasi (tidak mengedit pembayaran asal), wajib alasan, tercatat audit; tagihan terbayar tidak bisa dibatalkan sebelum refund.
+- Dokumen siswa di disk privat dengan policy unduh per relasi; route model binding yang ter-scope tenant mengembalikan 404 lintas tenant.
+- Retensi log: `audit:prune` (default 730 hari, terjadwal bulanan).
+
 ## Sisa risiko / tindak lanjut sebelum rilis publik (didokumentasikan, bukan disembunyikan)
 - Gateway & WhatsApp provider asli belum terpasang (menunggu kredensial pemilik) — sandbox HMAC adalah pengganti teruji, bukan produksi.
 - Uji penetrasi profesional & tinjauan hukum PDP tetap disarankan sebelum go-live berbayar.

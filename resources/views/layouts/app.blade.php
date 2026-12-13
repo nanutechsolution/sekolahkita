@@ -4,7 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? config('app.name', 'SekolahKita') }} — SekolahKita</title>
+    <meta name="theme-color" content="#115e59">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+        }
+    </script>
     @livewireStyles
 </head>
 <body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
@@ -21,7 +31,9 @@
                 @auth
                     @if (auth()->user()->role->isStaff())
                         <a class="hover:underline" href="/admin">Panel</a>
+                        <a class="hover:underline" href="{{ route('staff.home') }}">Alat Staf</a>
                         <a class="hover:underline" href="{{ route('staff.presensi') }}">Presensi</a>
+                        <a class="hover:underline" href="{{ route('staff.jadwal') }}">Jadwal</a>
                         @if (auth()->user()->hasRole(\App\Enums\Role::Treasurer, \App\Enums\Role::Principal, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
                             <a class="hover:underline" href="{{ route('staff.kasir') }}">Kasir SPP</a>
                         @endif
@@ -48,10 +60,12 @@
             </nav>
         </div>
         @auth
-            <nav class="flex gap-4 overflow-x-auto px-4 pb-2 text-sm md:hidden">
+            <nav class="flex gap-4 overflow-x-auto whitespace-nowrap px-4 pb-2 text-sm md:hidden">
                 @if (auth()->user()->role->isStaff())
                     <a href="/admin">Panel</a>
+                    <a href="{{ route('staff.home') }}">Alat Staf</a>
                     <a href="{{ route('staff.presensi') }}">Presensi</a>
+                    <a href="{{ route('staff.jadwal') }}">Jadwal</a>
                     @if (auth()->user()->hasRole(\App\Enums\Role::Treasurer, \App\Enums\Role::Principal, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
                         <a href="{{ route('staff.kasir') }}">Kasir</a>
                     @endif

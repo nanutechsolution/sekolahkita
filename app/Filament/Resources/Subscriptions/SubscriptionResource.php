@@ -18,6 +18,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SubscriptionResource extends Resource
 {
@@ -32,6 +33,18 @@ class SubscriptionResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'Yayasan & Langganan';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user && ! $user->isSuperAdmin() && $user->foundation_id) {
+            $query->where('foundation_id', $user->foundation_id);
+        }
+
+        return $query;
+    }
 
     public static function form(Schema $schema): Schema
     {
