@@ -23,6 +23,14 @@ class TuitionSettingResource extends Resource
 {
     protected static ?string $model = TuitionSetting::class;
 
+    protected static ?string $navigationLabel = 'Tarif SPP';
+
+    protected static ?string $modelLabel = 'Tarif SPP';
+
+    protected static ?string $pluralModelLabel = 'Tarif SPP';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Keuangan';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'name';

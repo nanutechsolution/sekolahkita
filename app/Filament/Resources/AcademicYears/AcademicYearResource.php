@@ -24,6 +24,14 @@ class AcademicYearResource extends Resource
 {
     protected static ?string $model = AcademicYear::class;
 
+    protected static ?string $navigationLabel = 'Tahun Ajaran';
+
+    protected static ?string $modelLabel = 'Tahun Ajaran';
+
+    protected static ?string $pluralModelLabel = 'Tahun Ajaran';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Siswa';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'name';

@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\AuditLogs\Pages;
 
 use App\Filament\Resources\AuditLogs\AuditLogResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 
 class ManageAuditLogs extends ManageRecords
@@ -12,8 +11,7 @@ class ManageAuditLogs extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [
-            CreateAction::make(),
-        ];
+        // Read-only audit trail.
+        return [];
     }
 }

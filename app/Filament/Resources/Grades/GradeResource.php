@@ -21,6 +21,14 @@ class GradeResource extends Resource
 {
     protected static ?string $model = Grade::class;
 
+    protected static ?string $navigationLabel = 'Nilai';
+
+    protected static ?string $modelLabel = 'Nilai';
+
+    protected static ?string $pluralModelLabel = 'Nilai Siswa';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Siswa';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

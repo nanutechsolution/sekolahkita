@@ -22,6 +22,14 @@ class ScheduleEntryResource extends Resource
 {
     protected static ?string $model = ScheduleEntry::class;
 
+    protected static ?string $navigationLabel = 'Jadwal';
+
+    protected static ?string $modelLabel = 'Jadwal Pelajaran';
+
+    protected static ?string $pluralModelLabel = 'Jadwal Pelajaran';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Siswa';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

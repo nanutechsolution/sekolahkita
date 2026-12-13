@@ -1,58 +1,55 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SekolahKita — SaaS Manajemen Sekolah
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem manajemen sekolah (SD, SMP, SMA/SMK) untuk yayasan multi-sekolah dan sekolah swasta: SPP & pembayaran online (VA/QRIS + tunai), data induk & impor Excel, presensi + notifikasi WhatsApp, nilai & rapor PDF, portal orang tua/siswa, dan langganan SaaS (trial → bayar → suspend tanpa hapus data).
 
-## About Laravel
+Stack: PHP 8.4 · Laravel 13 · Filament 5 · Livewire · Tailwind CSS 4 · MySQL (produksi) / SQLite (lokal & test) · Redis (produksi) · Pest 4.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Menjalankan lokal (demo fiktif)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+# lokal: DB_CONNECTION=sqlite pada .env (default template produksi memakai mysql)
+php artisan migrate:fresh --seed
+php artisan db:seed --class=DemoSeeder     # data demo, JANGAN di production
+npm install && npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Lalu buka `http://localhost:8000`:
 
-## Contributing
+- Landing & daftar (trial yayasan): `/` · `/daftar`
+- Masuk: `/masuk` — demo: `operator@demo.sekolahkita.id` / `password` (staf),
+  `ortu@demo.sekolahkita.id` / `password` (orang tua), `siswa@demo.sekolahkita.id` / `password`.
+  Bendahara/kepsek demo wajib setup 2FA pada login pertama (`/profil/keamanan`).
+- Panel staf: `/admin` · Presensi: `/staf/presensi` · Kasir: `/staf/kasir` · Impor Excel: `/staf/impor`
+- Portal: `/portal` (tagihan, nilai, presensi, rapor PDF)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Test
 
-## Code of Conduct
+```bash
+php artisan test
+```
+Test memakai SQLite in-memory. Cakupan: isolasi tenant, login asli, 2FA, onboarding, impor Excel, generate SPP & tunggakan, webhook (valid/dobel/palsu/nominal beda/telat), kasir tunai + kuitansi, presensi + WA log, mutasi/alumni, nilai/rapor PDF, portal per peran, langganan trial/suspend/bayar, backup terenkripsi + verifikasi restore, panel Filament (termasuk buat siswa wajib persetujuan PDP).
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Perintah operasional
 
-## Security Vulnerabilities
+```bash
+php artisan invoices:generate            # tagihan SPP bulan ini (semua sekolah, idempoten)
+php artisan sekolahkita:sweep            # langganan kedaluwarsa + tagihan tunggakan (harian terjadwal)
+php artisan backup:encrypted             # backup DB terenkripsi (harian 02:00 terjadwal)
+php artisan backup:verify <berkas.enc>   # uji restore
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Dokumentasi
 
-## License
+- Produk & rencana: `docs/PRD.md`, `docs/ERD.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`
+- Keamanan: `docs/SECURITY.md` · UI review: `docs/ui-review/REVIEW.md`
+- Panduan per peran: `docs/panduan/` · Harga usulan: `docs/HARGA.md` · Proposal: `docs/PROPOSAL-YAYASAN.md`
+- Hukum (draf): `docs/legal/` — wajib tinjauan ahli hukum sebelum rilis publik
+- Deploy Ubuntu 24.04: `docs/deploy/RUNBOOK.md` (+ contoh Nginx & Supervisor)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Status jujur
+
+Inti v1 selesai & teruji otomatis di lingkungan lokal/sandbox. Yang menunggu pemilik (lihat `docs/BLOCKERS.md`): kredensial gateway pembayaran asli per sekolah, kredensial WhatsApp, domain/server produksi, harga final, dan tinjauan hukum. Kode dirancang agar ketiganya tinggal dicolokkan (gateway sandbox HMAC, driver WhatsApp log) tanpa mengubah fitur.

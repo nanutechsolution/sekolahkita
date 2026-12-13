@@ -23,6 +23,14 @@ class SubscriptionResource extends Resource
 {
     protected static ?string $model = Subscription::class;
 
+    protected static ?string $navigationLabel = 'Langganan';
+
+    protected static ?string $modelLabel = 'Langganan Yayasan';
+
+    protected static ?string $pluralModelLabel = 'Langganan Yayasan';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Yayasan & Langganan';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

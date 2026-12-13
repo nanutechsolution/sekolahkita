@@ -23,6 +23,14 @@ class AttendanceResource extends Resource
 {
     protected static ?string $model = Attendance::class;
 
+    protected static ?string $navigationLabel = 'Presensi';
+
+    protected static ?string $modelLabel = 'Presensi';
+
+    protected static ?string $pluralModelLabel = 'Presensi';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Siswa';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

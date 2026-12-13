@@ -23,6 +23,14 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
+    protected static ?string $navigationLabel = 'Pengguna';
+
+    protected static ?string $modelLabel = 'Pengguna';
+
+    protected static ?string $pluralModelLabel = 'Semua Pengguna';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Sistem';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'name';
@@ -39,8 +47,12 @@ class UserResource extends Resource
                     ->required(),
                 DateTimePicker::make('email_verified_at'),
                 TextInput::make('password')
+                    ->label('Kata sandi (kosongkan bila tidak diubah)')
                     ->password()
-                    ->required(),
+                    ->revealable()
+                    ->required(fn (string $operation): bool => $operation === 'create')
+                    ->dehydrated(fn ($state): bool => filled($state))
+                    ->autocomplete('new-password'),
                 Select::make('foundation_id')
                     ->relationship('foundation', 'name'),
                 Select::make('school_id')
@@ -49,7 +61,6 @@ class UserResource extends Resource
                     ->options(Role::class)
                     ->default('student')
                     ->required(),
-                DateTimePicker::make('two_factor_confirmed_at'),
             ]);
     }
 

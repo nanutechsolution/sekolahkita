@@ -21,6 +21,14 @@ class SchoolClassResource extends Resource
 {
     protected static ?string $model = SchoolClass::class;
 
+    protected static ?string $navigationLabel = 'Kelas';
+
+    protected static ?string $modelLabel = 'Kelas';
+
+    protected static ?string $pluralModelLabel = 'Semua Kelas';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Akademik & Siswa';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'name';

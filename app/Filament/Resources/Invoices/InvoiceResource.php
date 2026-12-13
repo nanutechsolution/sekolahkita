@@ -23,6 +23,14 @@ class InvoiceResource extends Resource
 {
     protected static ?string $model = Invoice::class;
 
+    protected static ?string $navigationLabel = 'Tagihan SPP';
+
+    protected static ?string $modelLabel = 'Tagihan SPP';
+
+    protected static ?string $pluralModelLabel = 'Tagihan SPP';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Keuangan';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $recordTitleAttribute = 'number';

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Process\Process;
 
 class BackupEncrypted extends Command
 {
@@ -56,7 +57,7 @@ class BackupEncrypted extends Command
             return $source;
         }
 
-        if (config('database.default') === 'mysql' || config('database.connections.mysql.database')) {
+        if (config('database.default') === 'mysql') {
             $dump = storage_path('app/backups/mysql-'.now()->format('Ymd-His').'.sql');
             File::ensureDirectoryExists(dirname($dump));
             $c = config('database.connections.mysql');
@@ -67,7 +68,7 @@ class BackupEncrypted extends Command
                 escapeshellarg($c['database']),
                 escapeshellarg($dump));
             $env = ['MYSQL_PWD' => $c['password'] ?? ''];
-            $process = \Symfony\Component\Process\Process::fromShellCommandline($cmd, null, $env);
+            $process = Process::fromShellCommandline($cmd, null, $env);
             $process->mustRun();
             $this->info('Dump MySQL: '.$dump);
 

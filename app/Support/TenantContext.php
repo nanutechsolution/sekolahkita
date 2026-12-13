@@ -24,9 +24,23 @@ class TenantContext
         static::$explicit = null;
     }
 
+    protected static bool $resolvingUser = false;
+
     public static function user(): ?User
     {
-        $user = Auth::user();
+        // Guard against infinite recursion: TenantScope calls this method
+        // while the auth provider itself is retrieving the user from the
+        // session (Auth::user() -> retrieveById -> query -> TenantScope).
+        if (static::$resolvingUser) {
+            return null;
+        }
+
+        static::$resolvingUser = true;
+        try {
+            $user = Auth::user();
+        } finally {
+            static::$resolvingUser = false;
+        }
 
         return $user instanceof User ? $user : null;
     }

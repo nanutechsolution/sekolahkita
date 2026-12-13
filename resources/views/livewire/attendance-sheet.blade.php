@@ -3,12 +3,6 @@
         <div class="mb-4 rounded-lg bg-emerald-100 px-4 py-3 text-emerald-900" role="status">{{ $message }}</div>
     @endif
     <form wire:submit="submit" class="space-y-3">
-        <div class="flex flex-wrap gap-3 items-end">
-            <label class="block">
-                <span class="text-sm font-medium">Tanggal</span>
-                <input type="date" wire:model="date" class="mt-1 block rounded-lg border-gray-300 px-3 py-2" required>
-            </label>
-        </div>
         <div class="grid gap-2">
             @forelse ($students as $student)
                 <div class="flex items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm">

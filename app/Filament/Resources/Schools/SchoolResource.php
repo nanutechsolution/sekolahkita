@@ -10,8 +10,8 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +21,14 @@ use Filament\Tables\Table;
 class SchoolResource extends Resource
 {
     protected static ?string $model = School::class;
+
+    protected static ?string $navigationLabel = 'Sekolah';
+
+    protected static ?string $modelLabel = 'Sekolah';
+
+    protected static ?string $pluralModelLabel = 'Semua Sekolah';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Yayasan & Langganan';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
@@ -49,8 +57,14 @@ class SchoolResource extends Resource
                 Textarea::make('address')
                     ->columnSpanFull(),
                 Textarea::make('settings')
+                    ->label('Pengaturan sekolah (JSON) — contoh: {"report":{"curriculum_label":"Kurikulum Merdeka","predicate_thresholds":{"A":90,"B":80,"C":70}}}')
+                    ->formatStateUsing(fn ($state) => is_array($state) ? json_encode($state, JSON_PRETTY_PRINT) : $state)
+                    ->dehydrateStateUsing(fn ($state) => is_string($state) && trim($state) !== '' ? json_decode($state, true) : $state)
                     ->columnSpanFull(),
                 Textarea::make('gateway_config')
+                    ->label('Konfigurasi gateway pembayaran sekolah (JSON, terenkripsi — contoh: {"secret":"..."})')
+                    ->formatStateUsing(fn ($state) => is_array($state) ? json_encode($state, JSON_PRETTY_PRINT) : $state)
+                    ->dehydrateStateUsing(fn ($state) => is_string($state) && trim($state) !== '' ? json_decode($state, true) : $state)
                     ->columnSpanFull(),
                 TextInput::make('gateway_driver')
                     ->required()

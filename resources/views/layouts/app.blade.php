@@ -22,7 +22,9 @@
                     @if (auth()->user()->role->isStaff())
                         <a class="hover:underline" href="/admin">Panel</a>
                         <a class="hover:underline" href="{{ route('staff.presensi') }}">Presensi</a>
-                        <a class="hover:underline" href="{{ route('staff.kasir') }}">Kasir SPP</a>
+                        @if (auth()->user()->hasRole(\App\Enums\Role::Treasurer, \App\Enums\Role::Principal, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
+                            <a class="hover:underline" href="{{ route('staff.kasir') }}">Kasir SPP</a>
+                        @endif
                     @else
                         <a class="hover:underline" href="{{ route('portal') }}">Portal Saya</a>
                     @endif
@@ -50,7 +52,9 @@
                 @if (auth()->user()->role->isStaff())
                     <a href="/admin">Panel</a>
                     <a href="{{ route('staff.presensi') }}">Presensi</a>
-                    <a href="{{ route('staff.kasir') }}">Kasir</a>
+                    @if (auth()->user()->hasRole(\App\Enums\Role::Treasurer, \App\Enums\Role::Principal, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
+                        <a href="{{ route('staff.kasir') }}">Kasir</a>
+                    @endif
                     <a href="{{ route('staff.import.form') }}">Impor</a>
                 @else
                     <a href="{{ route('portal') }}">Beranda</a>

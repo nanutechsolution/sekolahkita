@@ -11,3 +11,5 @@
 9. **Rapor PDF** dengan DomPDF; format diatur dari `schools.settings` (label kurikulum, ambang predikat A–D, kop sekolah).
 10. **Harga paket adalah usulan draf** (`docs/HARGA.md`) — harga final adalah keputusan pemilik/hukum, tidak dikunci di kode.
 11. Versi terverifikasi 2026-12-14 dari registry resmi: Laravel 13.46, Filament 5.12.x, Livewire 4.x (dependensi Filament), Pest 4.x, PHP 8.4.28 lokal.
+12. **Jangan panggil `Auth::user()` telanjang di dalam global scope**: saat provider user me-retrieve dari sesi, scope → `Auth::user()` → retrieve lagi = rekursi tanpa akhir (OOM saat login asli; test `actingAs` tidak menangkapnya). `TenantContext::user()` kini memakai penjaga re-entransi dan kembali `null` pada panggilan bersarang. Selalu sertakan test login HTTP sungguhan (tanpa `actingAs`) untuk alur auth.
+13. **Livewire komponen klasik** (`app/Livewire`) dipakai, bukan SFC: komponen single-file gagal dimuat di lingkungan Windows ini ("Class contents not found").

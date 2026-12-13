@@ -2,12 +2,21 @@
 
 - [x] Fase 0: PRD, ERD, backlog dengan kriteria terima (`docs/PRD.md`, `ERD.md`, `BACKLOG.md`)
 - [x] Scaffold: Laravel 13.46 + Filament 5 + Livewire + DomPDF + Maatwebsite Excel + Google2FA + Pest 4 (PHP 8.4.28)
-- [ ] Fase 1: Fondasi — tenancy, peran, policy, 2FA, CI — syarat: test isolasi hijau
-- [ ] Fase 2: Data induk + impor Excel — syarat: impor salah ditolak jelas
-- [ ] Fase 3: SPP & pembayaran — syarat: webhook ganda/telat/palsu teruji
-- [ ] Fase 4: Presensi, nilai, rapor, portal — syarat: E2E semua peran lolos
-- [ ] Fase 5: Langganan SaaS — syarat: trial/bayar/suspend teruji
-- [ ] Fase 6: Audit keamanan/performa/UI
-- [ ] Fase 7: Staging, dokumentasi rilis (runbook ada; deploy produksi menunggu akses pemilik)
+- [x] Fase 1: Fondasi tenancy (scope + policy + paksa tenant dari konteks), 9 peran, 2FA TOTP, CI.
+  Syarat lulus: `TenantIsolationTest` hijau + `AuthLoginTest` (login asli) + `FilamentPanelTest`.
+- [x] Fase 2: Data induk (siswa/guru/kelas/tahun ajaran/mapel/jadwal) + impor Excel per-baris + ekspor.
+  Syarat: `ImportStudentsTest` — baris salah ditolak dengan baris/kolom/alasan, persetujuan PDP wajib.
+- [x] Fase 3: SPP otomatis (idempoten, beasiswa/potongan, cicilan, tunggakan), VA/QRIS sandbox per sekolah,
+  webhook HMAC (palsu 403, dobel sekali, nominal beda ditolak, telat diterima), kasir tunai + kuitansi, audit log.
+- [x] Fase 4: Presensi satu-kelas-satu-kirim (Livewire) + WA log, nilai + rapor PDF format per sekolah (kurikulum & predikat),
+  portal orang tua/siswa per relasi. Syarat: test per peran + smoke browser sungguhan (Playwright).
+- [x] Fase 5: Onboarding mandiri (trial 14 hari), 3 paket, halaman langganan, bayar langganan via webhook,
+  suspend tanpa hapus data, reactivate. Syarat: `SubscriptionTest` + `OnboardingTest`.
+- [x] Fase 6: Audit keamanan (`docs/SECURITY.md`) — 3 bug nyata ditemukan & diperbaiki (OOM login rekursif,
+  rate limiter tak terdaftar, resubmit presensi). Screenshot 360/1440 + kritik/perbaikan di `docs/ui-review/`.
+  Backup terenkripsi + verifikasi restore teruji (`BackupTest`).
+- [~] Fase 7: Runbook Ubuntu 24.04 + Nginx/Supervisor/pemulihan ada (`docs/deploy/RUNBOOK.md`); CI ada.
+  Deploy staging/produksi **belum dijalankan** — menunggu domain, server, dan kredensial pemilik (`docs/BLOCKERS.md`).
 
-Catatan: kredensial gateway/WA/domain/server berbayar belum diberikan — bagian terkait memakai sandbox dan dicatat di `docs/BLOCKERS.md`.
+Verifikasi terakhir: `php artisan test` hijau penuh (lihat laporan akhir sesi), `vendor/bin/pint --dirty` bersih,
+demo lokal dijalankan & diuji lewat browser (landing, login orang tua/operator, portal, presensi, panel).

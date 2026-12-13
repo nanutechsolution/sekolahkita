@@ -6,15 +6,16 @@ use App\Enums\AttendanceStatus;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use App\Models\AcademicYear;
+use App\Models\Attendance;
 use App\Models\Foundation;
 use App\Models\Grade;
-use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentConsent;
 use App\Models\Subject;
+use App\Models\Subscription;
 use App\Models\Teacher;
 use App\Models\TuitionSetting;
 use App\Models\User;
@@ -30,6 +31,10 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new \RuntimeException('DemoSeeder berisi data fiktif & akun demo — dilarang dijalankan di production.');
+        }
+
         $this->call(PlanSeeder::class);
         $plan = Plan::where('slug', 'pro')->first();
 
@@ -49,7 +54,7 @@ class DemoSeeder extends Seeder
         ]);
 
         $foundation->subscription()->delete();
-        \App\Models\Subscription::create([
+        Subscription::create([
             'foundation_id' => $foundation->id,
             'plan_id' => $plan->id,
             'status' => SubscriptionStatus::Active,
@@ -174,7 +179,7 @@ class DemoSeeder extends Seeder
             );
         }
 
-        \App\Models\Attendance::updateOrCreate(
+        Attendance::updateOrCreate(
             ['student_id' => $student->id, 'date' => now()->toDateString()],
             ['foundation_id' => $foundation->id, 'school_id' => $school->id, 'class_id' => $class->id, 'recorded_by' => $homeroomUser->id, 'status' => AttendanceStatus::Present]
         );
