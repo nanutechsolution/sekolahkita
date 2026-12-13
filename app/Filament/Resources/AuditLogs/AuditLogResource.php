@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Filament\Resources\AuditLogs;
+
+use App\Filament\Resources\AuditLogs\Pages\ManageAuditLogs;
+use App\Models\AuditLog;
+use BackedEnum;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class AuditLogResource extends Resource
+{
+    protected static ?string $model = AuditLog::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Select::make('user_id')
+                    ->relationship('user', 'name'),
+                Select::make('foundation_id')
+                    ->relationship('foundation', 'name'),
+                Select::make('school_id')
+                    ->relationship('school', 'name'),
+                TextInput::make('action')
+                    ->required(),
+                TextInput::make('auditable_type'),
+                TextInput::make('auditable_id')
+                    ->numeric(),
+                Textarea::make('old_values')
+                    ->columnSpanFull(),
+                Textarea::make('new_values')
+                    ->columnSpanFull(),
+                TextInput::make('ip_address'),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('user.name')
+                    ->searchable(),
+                TextColumn::make('foundation.name')
+                    ->searchable(),
+                TextColumn::make('school.name')
+                    ->searchable(),
+                TextColumn::make('action')
+                    ->searchable(),
+                TextColumn::make('auditable_type')
+                    ->searchable(),
+                TextColumn::make('auditable_id')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('ip_address')
+                    ->searchable(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageAuditLogs::route('/'),
+        ];
+    }
+}

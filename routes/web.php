@@ -1,7 +1,70 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\OnlinePaymentController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ProfileSecurityController;
+use App\Http\Controllers\ReportCardController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', HomeController::class)->name('home');
+
+// Legal drafts (review by counsel before public release)
+Route::view('/privasi', 'legal.privasi')->name('legal.privasi');
+Route::view('/syarat', 'legal.syarat')->name('legal.syarat');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.attempt');
+    Route::get('/daftar', [OnboardingController::class, 'create'])->name('onboarding.create');
+    Route::post('/daftar', [OnboardingController::class, 'store'])->middleware('throttle:onboarding')->name('onboarding.store');
+});
+
+Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Webhook: no auth/csrf, HMAC signature verified in controller, rate limited.
+Route::post('/webhooks/{school:slug}', WebhookController::class)
+    ->middleware('throttle:webhook')->name('webhooks.school');
+
+// 2FA setup/verify (reachable even when subscription suspended, before panel)
+Route::middleware('auth')->group(function () {
+    Route::get('/profil/keamanan', [ProfileSecurityController::class, 'setup'])->name('profil.keamanan.setup');
+    Route::get('/profil/keamanan/verifikasi', [ProfileSecurityController::class, 'showVerify'])->name('profil.keamanan.verify');
+    Route::post('/profil/keamanan/verifikasi', [ProfileSecurityController::class, 'verify'])->name('profil.keamanan.verify.attempt');
+    Route::post('/profil/keamanan/konfirmasi', [ProfileSecurityController::class, 'confirm'])->name('profil.keamanan.confirm');
+});
+
+// Subscription billing page stays reachable when suspended.
+Route::middleware(['auth', 'twofactor'])->group(function () {
+    Route::get('/langganan', [SubscriptionController::class, 'index'])->name('langganan');
+    Route::post('/langganan', [SubscriptionController::class, 'subscribe'])->name('langganan.subscribe');
+});
+
+// Everything below requires an active subscription.
+Route::middleware(['auth', 'subscription', 'twofactor'])->group(function () {
+    // Portal orang tua & siswa
+    Route::get('/portal', [PortalController::class, 'dashboard'])->name('portal');
+    Route::get('/portal/tagihan', [PortalController::class, 'invoices'])->name('portal.invoices');
+    Route::get('/portal/nilai', [PortalController::class, 'grades'])->name('portal.grades');
+    Route::get('/portal/presensi', [PortalController::class, 'attendance'])->name('portal.attendance');
+    Route::post('/portal/tagihan/{invoice}/bayar-online', [OnlinePaymentController::class, 'store'])->name('portal.invoice.pay');
+    Route::get('/portal/pembayaran/{payment}', [OnlinePaymentController::class, 'show'])->name('portal.payment.show');
+    Route::post('/portal/pembayaran/{payment}/simulasi', [OnlinePaymentController::class, 'simulate'])->name('portal.payment.simulate');
+    Route::get('/portal/rapor/{student}/{semester?}', [ReportCardController::class, 'download'])->name('portal.rapor');
+
+    // Staff tools (mobile-first, outside Filament)
+    Route::get('/staf/presensi', [StaffController::class, 'presensi'])->name('staff.presensi');
+    Route::get('/staf/kasir', [StaffController::class, 'kasir'])->name('staff.kasir');
+    Route::post('/staf/kasir/{invoice}/tunai', [StaffController::class, 'payCash'])->name('staff.kasir.cash');
+    Route::post('/staf/tagihan/generate', [StaffController::class, 'generateInvoices'])->name('staff.invoices.generate');
+    Route::get('/staf/kuitansi/{payment}', [StaffController::class, 'receipt'])->name('staff.receipt');
+    Route::get('/staf/impor', [StaffController::class, 'imporForm'])->name('staff.import.form');
+    Route::post('/staf/impor', [StaffController::class, 'impor'])->name('staff.import.store');
+    Route::get('/staf/impor/template', [StaffController::class, 'template'])->name('staff.import.template');
+    Route::get('/staf/ekspor-siswa', [StaffController::class, 'exportSiswa'])->name('staff.export.students');
 });

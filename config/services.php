@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    // Sandbox payment gateway fallback secret (per-school secret stored
+    // encrypted in schools.gateway_config takes precedence in production).
+    'sekolahkita_gateway' => [
+        'secret' => env('SEKOLAHKITA_GATEWAY_SECRET', 'sandbox-rahasia-lokal'),
+        'provider' => env('SEKOLAHKITA_GATEWAY_PROVIDER', 'sandbox'),
+    ],
+
+    // WhatsApp notification driver: "log" (default, no credentials) records
+    // messages to notification_logs; a real provider plugs in behind the
+    // WhatsappNotifier contract point in App\Services\Notifications.
+    'whatsapp' => [
+        'driver' => env('WHATSAPP_DRIVER', 'log'),
+    ],
+
 ];
