@@ -12,3 +12,4 @@ Artisan::command('inspire', function () {
 Schedule::command('invoices:generate')->monthlyOn(1, '06:00');
 Schedule::command('sekolahkita:sweep')->dailyAt('00:30');
 Schedule::command('backup:encrypted')->dailyAt('02:00');
+Schedule::command('reminders:send-due')->weeklyOn(1, '08:00');

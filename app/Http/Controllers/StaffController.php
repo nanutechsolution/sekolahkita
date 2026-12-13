@@ -31,6 +31,27 @@ class StaffController extends Controller
         ]);
     }
 
+    public function bulkPromotion(Request $request, \App\Services\BulkPromotionService $promotions)
+    {
+        abort_unless($request->user()->hasRole(Role::Principal, Role::Operator, Role::FoundationAdmin, Role::SuperAdmin), 403);
+
+        $data = $request->validate([
+            'from_class_id' => ['required', 'integer', 'exists:classes,id'],
+            'to_class_id' => ['required', 'integer', 'exists:classes,id', 'different:from_class_id'],
+            'min_average' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $from = SchoolClass::findOrFail($data['from_class_id']);
+        $to = SchoolClass::findOrFail($data['to_class_id']);
+        abort_if((int) $from->school_id !== (int) $to->school_id, 422, 'Kelas asal dan tujuan harus satu sekolah.');
+        abort_unless($request->user()->can('update', $from), 403);
+
+        $result = $promotions->promoteClass($from, $to, $data['min_average'] !== null ? (float) $data['min_average'] : null, $request->user());
+
+        return back()->with('promo_result', $result)
+            ->with('success', "{$result['promoted']} siswa berhasil naik kelas ke {$to->name}. ".count($result['skipped']).' siswa ditahan (lihat daftar di bawah).');
+    }
+
     public function kasir(Request $request)
     {
         abort_unless($request->user()->hasRole(Role::Treasurer, Role::Principal, Role::FoundationAdmin, Role::SuperAdmin), 403);

@@ -17,8 +17,26 @@ class Grade extends Model
     {
         return [
             'score' => 'decimal:2',
+            'knowledge_score' => 'decimal:2',
+            'skill_score' => 'decimal:2',
             'semester' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Grade $grade) {
+            // When both components are present, the final score is their average.
+            if ($grade->knowledge_score !== null && $grade->skill_score !== null) {
+                $grade->score = round(((float) $grade->knowledge_score + (float) $grade->skill_score) / 2, 2);
+            }
+
+            if ($grade->score === null || $grade->score === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'score' => 'Nilai akhir wajib diisi, atau lengkapi Nilai Pengetahuan dan Keterampilan sekaligus.',
+                ]);
+            }
+        });
     }
 
     public function student(): BelongsTo

@@ -6,6 +6,7 @@ use App\Models\Grade;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Observers\AuditObserver;
+use App\Services\AuditLogger;
 use App\Services\Payments\Contracts\PaymentGateway;
 use App\Services\Payments\SandboxGateway;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -36,6 +37,24 @@ class AppServiceProvider extends ServiceProvider
         $planLimits = new \App\Observers\PlanLimitObserver;
         \App\Models\School::creating(fn ($m) => $planLimits->creatingSchool($m));
         \App\Models\Student::creating(fn ($m) => $planLimits->creatingStudent($m));
+
+        // Audit authentication events (login, logout, failed attempts).
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Auth\Events\Login::class,
+            fn ($event) => app(AuditLogger::class)->log('auth.login', null, [], [], $event->user)
+        );
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Auth\Events\Logout::class,
+            fn ($event) => app(AuditLogger::class)->log('auth.logout', null, [], [], $event->user)
+        );
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Auth\Events\Failed::class,
+            function ($event) {
+                $email = $event->credentials['email'] ?? null;
+                $user = $email ? \App\Models\User::withoutGlobalScopes()->where('email', $email)->first() : null;
+                app(AuditLogger::class)->log('auth.failed', null, [], ['email' => $email], $user);
+            }
+        );
 
         // Audit trail for money and grade mutations (UU PDP accountability).
         Grade::observe(AuditObserver::class);

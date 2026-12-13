@@ -57,6 +57,7 @@ Route::middleware(['auth', 'subscription', 'twofactor'])->group(function () {
     Route::get('/portal/pembayaran/{payment}', [OnlinePaymentController::class, 'show'])->name('portal.payment.show');
     Route::post('/portal/pembayaran/{payment}/simulasi', [OnlinePaymentController::class, 'simulate'])->name('portal.payment.simulate');
     Route::get('/portal/rapor/{student}/{semester?}', [ReportCardController::class, 'download'])->name('portal.rapor');
+    Route::get('/staf/rapor-kelas/{class}/{semester?}', [ReportCardController::class, 'downloadClass'])->name('staff.rapor.class');
     Route::get('/portal/dokumen', [DocumentController::class, 'portalIndex'])->name('portal.documents');
     Route::get('/staf/siswa/{student}/dokumen', [DocumentController::class, 'staffIndex'])->name('staff.documents.index');
     Route::post('/staf/siswa/{student}/dokumen', [DocumentController::class, 'store'])->name('staff.documents.store');
@@ -65,6 +66,7 @@ Route::middleware(['auth', 'subscription', 'twofactor'])->group(function () {
 
     // Staff tools (mobile-first, outside Filament)
     Route::get('/staf/presensi', [StaffController::class, 'presensi'])->name('staff.presensi');
+    Route::post('/staf/promosi-kelas', [StaffController::class, 'bulkPromotion'])->name('staff.promotion.bulk');
     Route::get('/staf/kasir', [StaffController::class, 'kasir'])->name('staff.kasir');
     Route::post('/staf/kasir/{invoice}/tunai', [StaffController::class, 'payCash'])->name('staff.kasir.cash');
     Route::post('/staf/pembayaran/{payment}/refund', [StaffController::class, 'refund'])->name('staff.payment.refund');

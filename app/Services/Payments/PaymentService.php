@@ -30,6 +30,24 @@ class PaymentService
         return $this->gateway;
     }
 
+    /** Resolve the gateway driver configured for a school (sandbox|http). */
+    public function gatewayForSchool(School $school): PaymentGateway
+    {
+        return match ($school->gateway_driver ?? 'sandbox') {
+            'http' => app(HttpGateway::class),
+            default => $this->gateway,
+        };
+    }
+
+    public function providerNameFor(School $school): string
+    {
+        $gateway = $this->gatewayForSchool($school);
+
+        return $gateway instanceof HttpGateway
+            ? $gateway->providerName($school)
+            : $gateway->driverName();
+    }
+
     /** Create a pending VA/QRIS payment for an invoice (remaining amount). */
     public function createOnlinePayment(Invoice $invoice, PaymentMethod $method, float $amount): Payment
     {
@@ -41,7 +59,9 @@ class PaymentService
             throw new \InvalidArgumentException('Nominal harus lebih dari 0 dan tidak melebihi sisa tagihan.');
         }
 
-        return DB::transaction(function () use ($invoice, $method, $amount) {
+        $gateway = $this->gatewayForSchool($invoice->school);
+
+        return DB::transaction(function () use ($invoice, $method, $amount, $gateway) {
             $payment = Payment::create([
                 'foundation_id' => $invoice->foundation_id,
                 'school_id' => $invoice->school_id,
@@ -50,11 +70,11 @@ class PaymentService
                 'method' => $method,
                 'status' => PaymentStatus::Pending,
                 'amount' => $amount,
-                'provider' => $this->gateway->driverName(),
-                'provider_ref' => 'SBX-'.Str::upper(Str::random(12)),
+                'provider' => $this->providerNameFor($invoice->school),
+                'provider_ref' => ($gateway instanceof HttpGateway ? 'PAY-' : 'SBX-').Str::upper(Str::random(12)),
                 'expires_at' => now()->addDay(),
             ]);
-            $this->gateway->createCharge($invoice->school, $payment, $method);
+            $gateway->createCharge($invoice->school, $payment, $method);
 
             return $payment->fresh();
         });
@@ -75,13 +95,13 @@ class PaymentService
                 'method' => $method,
                 'status' => PaymentStatus::Pending,
                 'amount' => $amount,
-                'provider' => $this->gateway->driverName(),
+                'provider' => $this->providerNameFor($subscription->foundation->schools()->first() ?? new School),
                 'provider_ref' => 'SUB-'.Str::upper(Str::random(12)),
                 'expires_at' => now()->addDay(),
             ]);
             $school = $subscription->foundation->schools()->first();
             if ($school) {
-                $this->gateway->createCharge($school, $payment, $method);
+                $this->gatewayForSchool($school)->createCharge($school, $payment, $method);
             }
 
             return $payment->fresh();
@@ -91,7 +111,7 @@ class PaymentService
     /** Record a cash payment at the school counter. Returns the paid Payment. */
     public function recordCashPayment(Invoice $invoice, float $amount, User $cashier): Payment
     {
-        return DB::transaction(function () use ($invoice, $amount, $cashier) {
+        $payment = DB::transaction(function () use ($invoice, $amount, $cashier) {
             $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $remaining = $locked->remainingAmount();
             if ($amount <= 0 || $amount > $remaining) {
@@ -125,6 +145,10 @@ class PaymentService
 
             return $payment;
         });
+
+        $this->notifyPaymentPaid($payment);
+
+        return $payment;
     }
 
     /**
@@ -137,9 +161,11 @@ class PaymentService
         return TenantContext::run($school->foundation_id, $school->id, function () use ($school, $payload, $signature) {
             $eventId = (string) ($payload['event_id'] ?? '');
             $providerRef = (string) ($payload['provider_ref'] ?? '');
+            $gateway = $this->gatewayForSchool($school);
+            $providerName = $this->providerNameFor($school);
 
             $event = WebhookEvent::firstOrCreate(
-                ['school_id' => $school->id, 'provider' => $this->gateway->driverName(), 'event_id' => $eventId],
+                ['school_id' => $school->id, 'provider' => $providerName, 'event_id' => $eventId],
                 ['payload' => $payload, 'signature_valid' => false, 'status' => 'received']
             );
 
@@ -147,7 +173,7 @@ class PaymentService
                 return ['result' => 'duplicate', 'payment_id' => null];
             }
 
-            $valid = $this->gateway->isValidSignature($school, $payload, $signature);
+            $valid = $gateway->isValidSignature($school, $payload, $signature);
             $event->signature_valid = $valid;
             $event->payload = $payload;
 
@@ -159,9 +185,9 @@ class PaymentService
                 return ['result' => 'invalid_signature', 'payment_id' => null];
             }
 
-            return DB::transaction(function () use ($event, $payload, $providerRef) {
+            $result = DB::transaction(function () use ($event, $payload, $providerRef, $providerName) {
                 $payment = Payment::where('provider_ref', $providerRef)
-                    ->where('provider', $this->gateway->driverName())
+                    ->where('provider', $providerName)
                     ->lockForUpdate()
                     ->first();
 
@@ -240,6 +266,15 @@ class PaymentService
 
                 return ['result' => 'paid', 'payment_id' => $payment->id];
             });
+
+            if (($result['result'] ?? null) === 'paid' && ! empty($result['payment_id'])) {
+                $paidPayment = Payment::withoutGlobalScopes()->find($result['payment_id']);
+                if ($paidPayment) {
+                    $this->notifyPaymentPaid($paidPayment);
+                }
+            }
+
+            return $result;
         });
     }
 
@@ -305,6 +340,41 @@ class PaymentService
 
             return $refund;
         });
+    }
+
+    /** Email + WhatsApp the guardian after a successful SPP payment. Never fails the payment. */
+    protected function notifyPaymentPaid(Payment $payment): void
+    {
+        if ($payment->refund_of_id !== null || ! $payment->student_id || (float) $payment->amount <= 0) {
+            return;
+        }
+
+        try {
+            $student = $payment->student;
+            if (! $student) {
+                return;
+            }
+
+            $payment->loadMissing(['invoice', 'student.guardians']);
+            foreach ($student->guardians as $guardian) {
+                if ($guardian->email) {
+                    \Illuminate\Support\Facades\Mail::to($guardian->email)
+                        ->send(new \App\Mail\PaymentReceiptMail($payment));
+                }
+            }
+
+            if ($student->parent_phone) {
+                app(\App\Services\Notifications\WhatsappNotifier::class)->send(
+                    $student->parent_phone,
+                    "Pembayaran SPP {$student->name} sebesar Rp".number_format((float) $payment->amount, 0, ',', '.')
+                    ." telah diterima. Kuitansi: {$payment->receipt_number}. Terima kasih.",
+                    $student,
+                    $payment
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notifikasi pembayaran gagal: '.$e->getMessage());
+        }
     }
 
     protected function nextReceiptNumber(?int $schoolId): string

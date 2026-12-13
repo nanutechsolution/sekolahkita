@@ -55,9 +55,22 @@ class GradeResource extends Resource
                     ->required()
                     ->numeric()
                     ->default(1),
+                TextInput::make('knowledge_score')
+                    ->label('Nilai Pengetahuan (opsional)')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100),
+                TextInput::make('skill_score')
+                    ->label('Nilai Keterampilan (opsional)')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100),
                 TextInput::make('score')
-                    ->required()
-                    ->numeric(),
+                    ->label('Nilai Akhir')
+                    ->helperText('Bila Pengetahuan & Keterampilan diisi, nilai akhir dihitung otomatis sebagai rata-rata keduanya.')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100),
                 TextInput::make('notes'),
             ]);
     }

@@ -3,6 +3,24 @@
     <h1 class="text-2xl font-black">Pusat Ekspor Data</h1>
     <p class="mt-1 text-sm text-slate-600">Unduh Excel untuk keperluan sekolah/yayasan (termasuk format serumpun Dapodik). Data selalu terbatas pada sekolah/yayasan Anda.</p>
 
+    <section class="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+        <h2 class="font-bold">Rapor PDF Satu Kelas (semua siswa)</h2>
+        <p class="mt-1 text-sm text-slate-600">Satu PDF gabungan, satu halaman per siswa — untuk dibagikan/dicetak per kelas.</p>
+        <form method="GET" class="mt-3 flex flex-wrap items-end gap-3" onsubmit="window.open('{{ url('/staf/rapor-kelas') }}/' + this.class_id.value + '/' + this.semester.value, '_blank'); return false;">
+            <label class="text-sm font-semibold">Kelas
+                <select name="class_id" required class="ml-1 rounded-lg border-gray-300 px-3 py-2">
+                    @foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach
+                </select>
+            </label>
+            <label class="text-sm font-semibold">Semester
+                <select name="semester" class="ml-1 rounded-lg border-gray-300 px-3 py-2">
+                    <option value="1">Semester 1</option><option value="2">Semester 2</option>
+                </select>
+            </label>
+            <button class="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white">Unduh Rapor Kelas (PDF)</button>
+        </form>
+    </section>
+
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <section class="rounded-2xl bg-white p-6 shadow-sm">
             <h2 class="font-bold">Data Siswa & Guru</h2>
