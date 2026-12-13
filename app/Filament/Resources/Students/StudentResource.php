@@ -144,6 +144,12 @@ class StudentResource extends Resource
                 //
             ])
             ->recordActions([
+                Action::make('suratAktif')
+                    ->label('Surat Aktif')
+                    ->icon(Heroicon::OutlinedDocumentText)
+                    ->url(fn (Student $record): string => route('staff.letter.active', $record))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Student $record): bool => auth()->user()?->can('view', $record) ?? false),
                 Action::make('documents')
                     ->label('Dokumen')
                     ->icon(Heroicon::OutlinedFolderOpen)

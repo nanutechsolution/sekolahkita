@@ -22,12 +22,15 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\ScheduleEntry;
 use App\Models\SchoolClass;
+use App\Models\Student;
 use App\Models\Subject;
+use App\Models\User;
 use App\Services\Billing\InvoiceGenerationService;
 use App\Services\Billing\InvoiceReminderService;
 use App\Services\BulkPromotionService;
 use App\Services\Payments\PaymentService;
 use App\Support\TenantContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -278,6 +281,28 @@ class StaffController extends Controller
         return back()->with($sent ? 'success' : 'warning', $sent
             ? 'Pengingat WA/email terkirim ke orang tua.'
             : 'Pengingat sudah dikirim hari ini untuk tagihan ini.');
+    }
+
+    public function suratAktif(Request $request, Student $student)
+    {
+        abort_unless($request->user()->can('view', $student), 403);
+
+        $purpose = trim((string) $request->query('purpose', 'administrasi kependudukan'));
+        $student->load(['schoolClass', 'academicYear', 'school']);
+        $principal = User::query()
+            ->where('school_id', $student->school_id)
+            ->where('role', Role::Principal->value)
+            ->first();
+
+        $pdf = Pdf::loadView('pdf.surat-aktif', [
+            'student' => $student,
+            'school' => $student->school,
+            'purpose' => $purpose,
+            'principalName' => $principal?->name ?? 'Kepala Sekolah',
+            'letterNumber' => 'SKET-AKTIF/'.$student->school_id.'/'.$student->id.'/'.now()->format('Ymd'),
+        ])->setPaper('a4');
+
+        return $pdf->download('surat-keterangan-aktif-'.$student->id.'.pdf');
     }
 
     public function kasir(Request $request)

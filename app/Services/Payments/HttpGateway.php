@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Models\Payment;
 use App\Models\School;
 use App\Services\Payments\Contracts\PaymentGateway;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -65,9 +66,29 @@ class HttpGateway implements PaymentGateway
         $payment->va_number = $data['va_number'] ?? null;
         $payment->qr_payload = $data['qr_payload'] ?? (isset($data['qr_code']) ? (string) $data['qr_code'] : null);
         if (! empty($data['expires_at'])) {
-            $payment->expires_at = \Carbon\Carbon::parse($data['expires_at']);
+            $payment->expires_at = Carbon::parse($data['expires_at']);
         }
         $payment->save();
+    }
+
+    /** Poll the gateway status endpoint: GET {endpoint}/status?provider_ref=... (or status_endpoint). */
+    public function fetchStatus(School $school, Payment $payment): array
+    {
+        $config = $school->gateway_config ?? [];
+        $endpoint = $config['status_endpoint'] ?? rtrim((string) ($config['endpoint'] ?? ''), '/').'/status';
+        if ($endpoint === '/status') {
+            throw new \RuntimeException("Konfigurasi gateway sekolah {$school->name} belum lengkap: 'endpoint' wajib diisi (driver http).");
+        }
+
+        $response = Http::timeout(15)
+            ->withToken((string) ($config['token'] ?? ''))
+            ->get($endpoint, ['provider_ref' => $payment->provider_ref]);
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Gateway tidak dapat dihubungi untuk memeriksa status pembayaran (HTTP '.$response->status().').');
+        }
+
+        return $response->json();
     }
 
     public function sign(School $school, array $payload): string

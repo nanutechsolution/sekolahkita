@@ -21,6 +21,19 @@
         </form>
     </section>
 
+    <section class="mt-4 rounded-2xl bg-white p-6 shadow-sm">
+        <h2 class="font-bold">Kartu Siswa Satu Kelas (PDF + QR)</h2>
+        <form method="GET" class="mt-3 flex flex-wrap items-end gap-3" onsubmit="window.open('{{ url('/staf/kartu-kelas') }}/' + this.class_id.value, '_blank'); return false;">
+            <label class="text-sm font-semibold">Kelas
+                <select name="class_id" required class="ml-1 rounded-lg border-gray-300 px-3 py-2">
+                    @foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach
+                </select>
+            </label>
+            <button class="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white">Unduh Kartu Kelas (PDF)</button>
+        </form>
+        <p class="mt-2 text-sm text-slate-600">Surat keterangan aktif per siswa: buka Panel → Siswa → salin tautan surat, atau dari data siswa.</p>
+    </section>
+
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <section class="rounded-2xl bg-white p-6 shadow-sm">
             <h2 class="font-bold">Data Siswa & Guru</h2>

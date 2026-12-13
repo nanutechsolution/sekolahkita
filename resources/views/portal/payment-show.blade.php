@@ -24,6 +24,12 @@
             @endif
             <p class="mt-3 text-xs text-slate-500">Referensi: {{ $payment->provider_ref }} · Berakhir {{ $payment->expires_at?->translatedFormat('d M Y H:i') }}</p>
 
+            @if ($payment->status->value === 'pending')
+                <form method="POST" action="{{ route('portal.payment.refresh', $payment) }}" class="mt-4">
+                    @csrf
+                    <button class="w-full rounded-xl bg-slate-900 px-4 py-3 font-bold text-white">Sudah Bayar? Periksa Status ke Gateway</button>
+                </form>
+            @endif
             @if ($sandbox && $payment->status->value === 'pending')
                 <form method="POST" action="{{ route('portal.payment.simulate', $payment) }}" class="mt-5 border-t pt-4">
                     @csrf

@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionStatus;
+use App\Mail\PaymentReceiptMail;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\School;
@@ -13,9 +14,12 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Services\AuditLogger;
+use App\Services\Notifications\WhatsappNotifier;
 use App\Services\Payments\Contracts\PaymentGateway;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class PaymentService
@@ -342,6 +346,39 @@ class PaymentService
         });
     }
 
+    /**
+     * Poll the school's HTTP gateway for the latest status (fallback when a
+     * webhook was missed). Applies the result through the same verified,
+     * idempotent webhook path using an internally signed payload.
+     */
+    public function refreshPaymentStatus(Payment $payment): array
+    {
+        $school = $payment->school ?? School::find($payment->school_id);
+        if (! $school) {
+            throw new \RuntimeException('Sekolah untuk pembayaran ini tidak ditemukan.');
+        }
+
+        $gateway = $this->gatewayForSchool($school);
+        if (! $gateway instanceof HttpGateway) {
+            throw new \RuntimeException('Pemeriksaan status hanya tersedia untuk gateway HTTP. Pada sandbox, status berubah melalui simulasi/webhook.');
+        }
+
+        $status = $gateway->fetchStatus($school, $payment);
+        $gatewayStatus = (string) ($status['status'] ?? 'pending');
+        if (! in_array($gatewayStatus, ['paid', 'failed', 'expired'], true)) {
+            return ['result' => 'pending', 'payment_id' => $payment->id];
+        }
+
+        $payload = [
+            'event_id' => 'poll-'.$payment->provider_ref.'-'.now()->timestamp,
+            'provider_ref' => $payment->provider_ref,
+            'amount' => (string) ($status['amount'] ?? $payment->amount),
+            'status' => $gatewayStatus,
+        ];
+
+        return $this->handleWebhook($school, $payload, $gateway->sign($school, $payload));
+    }
+
     /** Email + WhatsApp the guardian after a successful SPP payment. Never fails the payment. */
     protected function notifyPaymentPaid(Payment $payment): void
     {
@@ -358,13 +395,13 @@ class PaymentService
             $payment->loadMissing(['invoice', 'student.guardians']);
             foreach ($student->guardians as $guardian) {
                 if ($guardian->email) {
-                    \Illuminate\Support\Facades\Mail::to($guardian->email)
-                        ->send(new \App\Mail\PaymentReceiptMail($payment));
+                    Mail::to($guardian->email)
+                        ->send(new PaymentReceiptMail($payment));
                 }
             }
 
             if ($student->parent_phone) {
-                app(\App\Services\Notifications\WhatsappNotifier::class)->send(
+                app(WhatsappNotifier::class)->send(
                     $student->parent_phone,
                     "Pembayaran SPP {$student->name} sebesar Rp".number_format((float) $payment->amount, 0, ',', '.')
                     ." telah diterima. Kuitansi: {$payment->receipt_number}. Terima kasih.",
@@ -373,7 +410,7 @@ class PaymentService
                 );
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Notifikasi pembayaran gagal: '.$e->getMessage());
+            Log::warning('Notifikasi pembayaran gagal: '.$e->getMessage());
         }
     }
 

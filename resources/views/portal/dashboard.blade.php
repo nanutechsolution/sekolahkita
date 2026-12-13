@@ -8,6 +8,7 @@
         <div class="flex gap-2">
             <a href="{{ route('portal.invoices') }}" class="rounded-xl bg-teal-700 px-4 py-2.5 font-semibold text-white">Lihat Tagihan</a>
             <a href="{{ route('portal.rapor', [$student, 1]) }}" class="rounded-xl bg-white px-4 py-2.5 font-semibold shadow-sm">Unduh Rapor</a>
+            <a href="{{ route('portal.card', $student) }}" class="rounded-xl bg-white px-4 py-2.5 font-semibold shadow-sm">Kartu Siswa</a>
         </div>
     </div>
 

@@ -64,8 +64,13 @@ Route::middleware(['auth', 'subscription', 'twofactor'])->group(function () {
     Route::post('/portal/tagihan/{invoice}/bayar-online', [OnlinePaymentController::class, 'store'])->name('portal.invoice.pay');
     Route::get('/portal/pembayaran/{payment}', [OnlinePaymentController::class, 'show'])->name('portal.payment.show');
     Route::post('/portal/pembayaran/{payment}/simulasi', [OnlinePaymentController::class, 'simulate'])->name('portal.payment.simulate');
+    Route::post('/portal/pembayaran/{payment}/periksa-status', [OnlinePaymentController::class, 'refreshStatus'])->name('portal.payment.refresh');
     Route::get('/portal/rapor/{student}/{semester?}', [ReportCardController::class, 'download'])->name('portal.rapor');
     Route::get('/staf/rapor-kelas/{class}/{semester?}', [ReportCardController::class, 'downloadClass'])->name('staff.rapor.class');
+    Route::get('/portal/kartu/{student}', [ReportCardController::class, 'downloadCard'])->name('portal.card');
+    Route::get('/staf/kartu-kelas/{class}', [ReportCardController::class, 'downloadCardClass'])->name('staff.cards.class');
+    Route::get('/staf/surat-aktif/{student}', [StaffController::class, 'suratAktif'])->name('staff.letter.active');
+    Route::get('/portal/transkrip/{student}', [ReportCardController::class, 'downloadTranscript'])->name('portal.transcript');
     Route::get('/portal/dokumen', [DocumentController::class, 'portalIndex'])->name('portal.documents');
     Route::get('/staf/siswa/{student}/dokumen', [DocumentController::class, 'staffIndex'])->name('staff.documents.index');
     Route::post('/staf/siswa/{student}/dokumen', [DocumentController::class, 'store'])->name('staff.documents.store');

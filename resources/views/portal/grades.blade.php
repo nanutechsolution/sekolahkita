@@ -18,6 +18,7 @@
                 </select>
             </form>
             <a href="{{ route('portal.rapor', [$student, $semester]) }}" class="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white">Unduh Rapor PDF</a>
+            <a href="{{ route('portal.transcript', $student) }}" class="rounded-xl bg-white px-4 py-2 font-semibold shadow-sm">Transkrip Semua Tahun</a>
         </div>
     </div>
     <div class="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm">
