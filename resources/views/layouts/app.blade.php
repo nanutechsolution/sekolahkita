@@ -56,6 +56,7 @@
                         <a href="{{ route('staff.kasir') }}">Kasir</a>
                     @endif
                     <a href="{{ route('staff.import.form') }}">Impor</a>
+                    <a href="{{ route('staff.export.center') }}">Ekspor</a>
                 @else
                     <a href="{{ route('portal') }}">Beranda</a>
                     <a href="{{ route('portal.invoices') }}">Tagihan</a>

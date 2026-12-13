@@ -6,6 +6,8 @@ use App\Enums\InvoiceStatus;
 use App\Filament\Resources\Invoices\Pages\ManageInvoices;
 use App\Models\Invoice;
 use BackedEnum;
+use App\Services\Billing\InvoiceGenerationService;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -13,6 +15,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -122,6 +125,22 @@ class InvoiceResource extends Resource
                 //
             ])
             ->recordActions([
+                Action::make('cancelInvoice')
+                    ->label('Batalkan')
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Batalkan tagihan')
+                    ->modalDescription('Tagihan yang sudah pernah dibayar tidak dapat dibatalkan — refund dulu. Aksi ini tercatat di log audit.')
+                    ->visible(fn (Invoice $record): bool => $record->status->value !== 'cancelled')
+                    ->action(function (Invoice $record) {
+                        try {
+                            app(InvoiceGenerationService::class)->cancelInvoice($record, auth()->user());
+                            Notification::make()->title('Tagihan berhasil dibatalkan.')->success()->send();
+                        } catch (\InvalidArgumentException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+                        }
+                    }),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

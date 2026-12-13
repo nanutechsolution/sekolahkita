@@ -24,8 +24,14 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'Email atau kata sandi tidak cocok.'])->onlyInput('email');
         }
 
-        $request->session()->regenerate();
         $user = Auth::user();
+        if (! $user->is_active) {
+            Auth::logout();
+
+            return back()->withErrors(['email' => 'Akun ini sedang tidak aktif. Hubungi admin sekolah/yayasan Anda.'])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
 
         if ($user->role === Role::Parent || $user->role === Role::Student) {
             return redirect()->intended(route('portal'));

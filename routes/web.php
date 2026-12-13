@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnlinePaymentController;
@@ -56,15 +57,26 @@ Route::middleware(['auth', 'subscription', 'twofactor'])->group(function () {
     Route::get('/portal/pembayaran/{payment}', [OnlinePaymentController::class, 'show'])->name('portal.payment.show');
     Route::post('/portal/pembayaran/{payment}/simulasi', [OnlinePaymentController::class, 'simulate'])->name('portal.payment.simulate');
     Route::get('/portal/rapor/{student}/{semester?}', [ReportCardController::class, 'download'])->name('portal.rapor');
+    Route::get('/portal/dokumen', [DocumentController::class, 'portalIndex'])->name('portal.documents');
+    Route::get('/staf/siswa/{student}/dokumen', [DocumentController::class, 'staffIndex'])->name('staff.documents.index');
+    Route::post('/staf/siswa/{student}/dokumen', [DocumentController::class, 'store'])->name('staff.documents.store');
+    Route::get('/dokumen/{document}/unduh', [DocumentController::class, 'download'])->name('documents.download');
+    Route::delete('/dokumen/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
 
     // Staff tools (mobile-first, outside Filament)
     Route::get('/staf/presensi', [StaffController::class, 'presensi'])->name('staff.presensi');
     Route::get('/staf/kasir', [StaffController::class, 'kasir'])->name('staff.kasir');
     Route::post('/staf/kasir/{invoice}/tunai', [StaffController::class, 'payCash'])->name('staff.kasir.cash');
+    Route::post('/staf/pembayaran/{payment}/refund', [StaffController::class, 'refund'])->name('staff.payment.refund');
     Route::post('/staf/tagihan/generate', [StaffController::class, 'generateInvoices'])->name('staff.invoices.generate');
     Route::get('/staf/kuitansi/{payment}', [StaffController::class, 'receipt'])->name('staff.receipt');
     Route::get('/staf/impor', [StaffController::class, 'imporForm'])->name('staff.import.form');
     Route::post('/staf/impor', [StaffController::class, 'impor'])->name('staff.import.store');
     Route::get('/staf/impor/template', [StaffController::class, 'template'])->name('staff.import.template');
     Route::get('/staf/ekspor-siswa', [StaffController::class, 'exportSiswa'])->name('staff.export.students');
+    Route::get('/staf/ekspor', [StaffController::class, 'exportCenter'])->name('staff.export.center');
+    Route::get('/staf/ekspor/nilai', [StaffController::class, 'exportGrades'])->name('staff.export.grades');
+    Route::get('/staf/ekspor/presensi', [StaffController::class, 'exportAttendance'])->name('staff.export.attendance');
+    Route::get('/staf/ekspor/tunggakan', [StaffController::class, 'exportArrears'])->name('staff.export.arrears');
+    Route::get('/staf/ekspor/guru', [StaffController::class, 'exportTeachers'])->name('staff.export.teachers');
 });

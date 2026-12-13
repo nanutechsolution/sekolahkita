@@ -40,8 +40,17 @@ class PortalController extends Controller
         $attendances = $student->attendances()->latest('date')->limit(7)->get();
         $grades = $student->grades()->with('subject')->latest('semester')->get();
         $average = $grades->isNotEmpty() ? round($grades->avg('score'), 1) : null;
+        $audiences = $request->user()->role === \App\Enums\Role::Student ? ['all', 'student'] : ['all', 'parent'];
+        $announcements = \App\Models\Announcement::query()
+            ->where('school_id', $student->school_id)
+            ->whereIn('audience', $audiences)
+            ->where('published_at', '<=', now())
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->latest('published_at')
+            ->limit(5)
+            ->get();
 
-        return view('portal.dashboard', compact('student', 'invoices', 'attendances', 'grades', 'average'));
+        return view('portal.dashboard', compact('student', 'invoices', 'attendances', 'grades', 'average', 'announcements'));
     }
 
     public function invoices(Request $request)

@@ -71,6 +71,24 @@ class StaffController extends Controller
         return redirect()->route('staff.receipt', $payment)->with('success', 'Pembayaran tunai tercatat. Kuitansi '.$payment->receipt_number.' siap dicetak.');
     }
 
+    public function refund(Request $request, \App\Models\Payment $payment, PaymentService $payments)
+    {
+        abort_unless($request->user()->hasRole(Role::Treasurer, Role::Principal, Role::FoundationAdmin, Role::SuperAdmin), 403);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $payments->refundPayment($payment, (float) $data['amount'], $request->user(), $data['reason'] ?? null);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['amount' => $e->getMessage()])->withInput();
+        }
+
+        return redirect()->route('staff.receipt', $payment)->with('success', 'Refund tercatat. Sisa tagihan telah disesuaikan.');
+    }
+
     public function receipt($paymentId)
     {
         $payment = \App\Models\Payment::findOrFail($paymentId);
@@ -121,6 +139,60 @@ class StaffController extends Controller
     public function template()
     {
         return Excel::download(new StudentTemplateExport, 'template-siswa-sekolahkita.xlsx');
+    }
+
+    public function exportCenter(Request $request)
+    {
+        abort_unless($request->user()->hasRole(Role::Operator, Role::Principal, Role::FoundationAdmin, Role::SuperAdmin, Role::Treasurer), 403);
+
+        return view('staff.ekspor', [
+            'classes' => SchoolClass::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function exportGrades(Request $request)
+    {
+        $data = $request->validate([
+            'class_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'semester' => ['required', 'integer', 'in:1,2'],
+        ]);
+
+        $class = $data['class_id'] ? SchoolClass::findOrFail($data['class_id']) : null;
+        abort_if($class && $request->user()->school_id && (int) $class->school_id !== (int) $request->user()->school_id, 403);
+
+        return Excel::download(new \App\Exports\GradeExport($class, (int) $data['semester']), 'nilai-semester-'.$data['semester'].'.xlsx');
+    }
+
+    public function exportAttendance(Request $request)
+    {
+        $data = $request->validate([
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        $class = SchoolClass::findOrFail($data['class_id']);
+        abort_if($request->user()->school_id && (int) $class->school_id !== (int) $request->user()->school_id, 403);
+
+        return Excel::download(
+            new \App\Exports\AttendanceRecapExport($class, $data['start_date'], $data['end_date']),
+            'rekap-presensi.xlsx'
+        );
+    }
+
+    public function exportArrears(Request $request)
+    {
+        abort_unless($request->user()->hasRole(Role::Treasurer, Role::Principal, Role::Operator, Role::FoundationAdmin, Role::SuperAdmin), 403);
+        $school = $request->user()->school;
+
+        return Excel::download(new \App\Exports\ArrearsExport($school), 'tunggakan-spp.xlsx');
+    }
+
+    public function exportTeachers(Request $request)
+    {
+        $school = $request->user()->school;
+
+        return Excel::download(new \App\Exports\TeacherExport($school), 'data-guru.xlsx');
     }
 
     public function exportSiswa(Request $request)

@@ -63,6 +63,11 @@ class TenantContext
         return static::user()?->school_id;
     }
 
+    public static function hasExplicitContext(): bool
+    {
+        return static::$explicit !== null;
+    }
+
     public static function isSuperAdmin(): bool
     {
         return static::user()?->isSuperAdmin() ?? false;

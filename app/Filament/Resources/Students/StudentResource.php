@@ -144,6 +144,11 @@ class StudentResource extends Resource
                 //
             ])
             ->recordActions([
+                Action::make('documents')
+                    ->label('Dokumen')
+                    ->icon(Heroicon::OutlinedFolderOpen)
+                    ->url(fn (Student $record): string => route('staff.documents.index', $record))
+                    ->visible(fn (Student $record): bool => auth()->user()?->can('view', $record) ?? false),
                 Action::make('promote')
                     ->label('Naik Kelas')
                     ->icon(Heroicon::OutlinedArrowUpCircle)

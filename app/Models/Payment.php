@@ -55,4 +55,19 @@ class Payment extends Model
     {
         return $this->belongsTo(Subscription::class);
     }
+
+    public function refundOf(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class, 'refund_of_id');
+    }
+
+    public function refunds(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Payment::class, 'refund_of_id');
+    }
+
+    public function isRefund(): bool
+    {
+        return $this->refund_of_id !== null;
+    }
 }

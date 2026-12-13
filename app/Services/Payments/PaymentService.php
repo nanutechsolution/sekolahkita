@@ -243,6 +243,70 @@ class PaymentService
         });
     }
 
+    /**
+     * Refund (full or partial) a paid payment via a compensating entry.
+     * The original payment keeps its row; invoice/subscription are adjusted
+     * and the whole movement is audit-logged.
+     */
+    public function refundPayment(Payment $payment, float $amount, User $actor, ?string $reason = null): Payment
+    {
+        return DB::transaction(function () use ($payment, $amount, $actor, $reason) {
+            $locked = Payment::withoutGlobalScopes()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== PaymentStatus::Paid || $locked->refund_of_id !== null) {
+                throw new \InvalidArgumentException('Hanya pembayaran berstatus Berhasil yang dapat direfund.');
+            }
+
+            $alreadyRefunded = abs((float) Payment::withoutGlobalScopes()
+                ->where('refund_of_id', $locked->id)->where('status', PaymentStatus::Paid->value)->sum('amount'));
+
+            if ($amount <= 0 || $amount > (float) $locked->amount - $alreadyRefunded) {
+                throw new \InvalidArgumentException('Nominal refund harus lebih dari 0 dan tidak melebihi sisa yang bisa dikembalikan.');
+            }
+
+            $refund = Payment::create([
+                'foundation_id' => $locked->foundation_id,
+                'school_id' => $locked->school_id,
+                'student_id' => $locked->student_id,
+                'invoice_id' => $locked->invoice_id,
+                'subscription_id' => $locked->subscription_id,
+                'refund_of_id' => $locked->id,
+                'method' => $locked->method,
+                'status' => PaymentStatus::Paid,
+                'amount' => -$amount,
+                'provider' => 'refund',
+                'provider_ref' => 'REF-'.Str::upper(Str::random(12)),
+                'received_by' => $actor->id,
+                'paid_at' => now(),
+            ]);
+
+            if ($locked->invoice_id) {
+                $invoice = Invoice::whereKey($locked->invoice_id)->lockForUpdate()->first();
+                if ($invoice && $invoice->status !== InvoiceStatus::Cancelled) {
+                    $invoice->amount_paid = max(0, (float) $invoice->amount_paid - $amount);
+                    $invoice->refreshStatus();
+                    $invoice->save();
+                }
+            }
+
+            if ($locked->subscription_id) {
+                $fullyRefunded = abs($alreadyRefunded + $amount - (float) $locked->amount) < 0.005;
+                if ($fullyRefunded) {
+                    Subscription::whereKey($locked->subscription_id)
+                        ->update(['status' => SubscriptionStatus::PastDue]);
+                }
+            }
+
+            $this->audit->log('payment.refunded', $refund, [], [
+                'amount' => -$amount,
+                'refund_of_id' => $locked->id,
+                'reason' => $reason,
+            ], $actor);
+
+            return $refund;
+        });
+    }
+
     protected function nextReceiptNumber(?int $schoolId): string
     {
         $count = Payment::withoutGlobalScopes()

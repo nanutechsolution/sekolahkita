@@ -126,6 +126,32 @@ class InvoiceGenerationService
         return 'INV-'.$school->id.'-'.str_replace('-', '', $period).'-'.str_pad((string) $studentId, 5, '0', STR_PAD_LEFT);
     }
 
+    /** Cancel an unpaid/partial invoice. Paid invoices must be refunded first. */
+    public function cancelInvoice(Invoice $invoice, User $actor, ?string $reason = null): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $actor, $reason) {
+            $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === InvoiceStatus::Cancelled) {
+                throw new \InvalidArgumentException('Tagihan ini sudah dibatalkan.');
+            }
+            if ($locked->status === InvoiceStatus::Paid || (float) $locked->amount_paid > 0) {
+                throw new \InvalidArgumentException('Tagihan lunas tidak dapat dibatalkan. Lakukan refund pembayaran terlebih dahulu.');
+            }
+
+            $old = ['status' => $locked->status->value];
+            $locked->status = InvoiceStatus::Cancelled;
+            $locked->save();
+
+            $this->audit->log('invoice.cancelled', $locked, $old, [
+                'status' => 'cancelled',
+                'reason' => $reason,
+            ], $actor);
+
+            return $locked;
+        });
+    }
+
     /** Move unpaid past-due invoices of a school to overdue. Returns updated count. */
     public function markOverdue(School $school): int
     {

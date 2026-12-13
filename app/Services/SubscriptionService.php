@@ -51,6 +51,38 @@ class SubscriptionService
         }
     }
 
+    /** Throw a clear DomainException when the plan quota is exhausted. */
+    public function assertCanAddSchool(int $foundationId): void
+    {
+        $plan = $this->planForFoundation($foundationId);
+        if (! $plan) {
+            return;
+        }
+        $count = \App\Models\School::withoutGlobalScopes()->where('foundation_id', $foundationId)->count();
+        if ($count >= (int) $plan->max_schools) {
+            throw new \DomainException("Batas paket {$plan->name} tercapai: maksimal {$plan->max_schools} sekolah. Naik paket di halaman Langganan untuk menambah sekolah.");
+        }
+    }
+
+    public function assertCanAddStudent(int $foundationId): void
+    {
+        $plan = $this->planForFoundation($foundationId);
+        if (! $plan) {
+            return;
+        }
+        $count = \App\Models\Student::withoutGlobalScopes()->where('foundation_id', $foundationId)->count();
+        if ($count >= (int) $plan->max_students) {
+            throw new \DomainException("Batas paket {$plan->name} tercapai: maksimal {$plan->max_students} siswa. Naik paket di halaman Langganan untuk menambah siswa.");
+        }
+    }
+
+    public function planForFoundation(int $foundationId): ?Plan
+    {
+        $subscription = Subscription::where('foundation_id', $foundationId)->latest('id')->first();
+
+        return $subscription?->plan;
+    }
+
     public function foundationIsUsable(Foundation $foundation): bool
     {
         $subscription = $foundation->subscription;

@@ -15,6 +15,18 @@
                 <div class="flex justify-between"><dt class="text-slate-500">Sisa setelah pembayaran ini</dt><dd class="font-semibold">Rp{{ number_format($payment->invoice->remainingAmount(), 0, ',', '.') }}</dd></div>
             @endif
         </dl>
+        @if ($payment->status->value === 'paid' && $payment->refund_of_id === null && auth()->user()?->hasRole(\App\Enums\Role::Treasurer, \App\Enums\Role::Principal, \App\Enums\Role::FoundationAdmin, \App\Enums\Role::SuperAdmin))
+            <form method="POST" action="{{ route('staff.payment.refund', $payment) }}" class="mt-6 space-y-2 rounded-xl bg-red-50 p-4 print:hidden">
+                @csrf
+                <p class="font-bold text-red-900">Refund pembayaran ini</p>
+                <div class="flex flex-wrap gap-2">
+                    <input type="number" name="amount" min="1" max="{{ $payment->amount }}" value="{{ $payment->amount }}" required class="w-40 rounded-lg border-gray-300 px-3 py-2" aria-label="Nominal refund">
+                    <input type="text" name="reason" placeholder="Alasan refund" class="w-full rounded-lg border-gray-300 px-3 py-2 sm:w-auto sm:flex-1">
+                    <button class="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white">Catat Refund</button>
+                </div>
+                <p class="text-xs text-red-700">Refund tercatat sebagai jurnal kompensasi dan mengurangi pembayaran pada tagihan. Alasan wajib dapat dipertanggungjawabkan.</p>
+            </form>
+        @endif
         <div class="mt-8 flex gap-2 print:hidden">
             <button onclick="window.print()" class="flex-1 rounded-xl bg-teal-700 px-4 py-3 font-bold text-white">Cetak Kuitansi</button>
             <a href="{{ route('staff.kasir') }}" class="flex-1 rounded-xl bg-slate-100 px-4 py-3 text-center font-semibold">Ke Kasir</a>

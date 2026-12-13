@@ -11,6 +11,21 @@
         </div>
     </div>
 
+    @if (($announcements ?? collect())->isNotEmpty())
+        <section class="mt-6 rounded-2xl bg-white p-5 shadow-sm">
+            <h2 class="font-bold">Pengumuman Sekolah</h2>
+            <ul class="mt-3 divide-y">
+                @foreach ($announcements as $announcement)
+                    <li class="py-3">
+                        <p class="font-semibold">{{ $announcement->title }}</p>
+                        <p class="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $announcement->body }}</p>
+                        <p class="mt-1 text-xs text-slate-400">{{ $announcement->published_at->translatedFormat('d M Y') }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <div class="mt-6 grid gap-4 sm:grid-cols-3">
         <div class="rounded-2xl bg-white p-5 shadow-sm">
             <p class="text-sm text-slate-500">Rata-rata nilai</p>

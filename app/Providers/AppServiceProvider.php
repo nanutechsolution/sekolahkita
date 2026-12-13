@@ -32,6 +32,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(600)->by($request->ip().'|'.(string) ($request->route('school') ?? ''));
         });
 
+        // Plan quota enforcement for tenant-context writes.
+        $planLimits = new \App\Observers\PlanLimitObserver;
+        \App\Models\School::creating(fn ($m) => $planLimits->creatingSchool($m));
+        \App\Models\Student::creating(fn ($m) => $planLimits->creatingStudent($m));
+
         // Audit trail for money and grade mutations (UU PDP accountability).
         Grade::observe(AuditObserver::class);
         Payment::observe(AuditObserver::class);
