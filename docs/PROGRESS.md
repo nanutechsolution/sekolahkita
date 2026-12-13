@@ -33,3 +33,4 @@ demo lokal dijalankan & diuji lewat browser (landing, login orang tua/operator, 
 - Input nilai massal guru, rekap presensi 30 hari di halaman presensi, keterangan sakit/izin dari portal yang langsung terisi di lembar wali kelas.
 - Reset kata sandi via email, ganti kata sandi & nonaktifkan 2FA sukarela di profil, PWA (manifest + service worker aset statis), hub Alat Staf, jadwal guru hari ini.
 - `backup:restore` sungguhan (validasi + salinan .pre-restore sebelum menimpa).
+- Kartu siswa QR (per siswa & per kelas), transkrip semua tahun ajaran, surat keterangan aktif PDF, tombol periksa status pembayaran ke gateway HTTP (fallback webhook terlewat), index performa, job CI MySQL di GitHub Actions.
